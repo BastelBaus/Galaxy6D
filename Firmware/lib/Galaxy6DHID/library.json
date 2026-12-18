@@ -1,0 +1,9 @@
+{
+  "name": "Galaxy6DHID",
+  "version": "0.1.0",
+  "description": "HID-Ausgabe (USB/BLE) der Galaxy6D-Achswerte als SpaceMouse-kompatibles Gerät",
+  "platforms": "*",
+  "build": {
+    "libArchive": false
+  }
+}

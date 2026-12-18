@@ -25,3 +25,7 @@ jobs:
           cd Firmware
           cp include/secrets.h.example include/secrets.h
           pio run
+      - name: HID library unit tests
+        run: |
+          cd Firmware/lib/Galaxy6DHID
+          pio test -e native
