@@ -1,0 +1,9 @@
+{
+  "name": "Galaxy6DMotion",
+  "version": "0.1.0",
+  "description": "6D-Berechnung (3 Translationen + 3 Rotationen) aus den 9 Magnetkanälen der Galaxy6D",
+  "platforms": "*",
+  "build": {
+    "libArchive": false
+  }
+}

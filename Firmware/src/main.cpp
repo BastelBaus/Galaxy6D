@@ -7,6 +7,7 @@
 
 #include "BLE.h"
 #include "HID.h"
+#include "Motion.h"
 
 #include <Wire.h>
 
@@ -66,6 +67,7 @@ void setup() {
   Serial.begin(115200);  
   
   setup_sensors();
+  setup_Motion();
 
   //setup_OTA();
   //setup_Web();
@@ -113,9 +115,8 @@ void loop() {
     //xSemaphoreGive(mutex);
     readIMU();  
 
-    // HID-Ausgabe: hier die Ergebnisse der 6D-Berechnung eintragen
-    // (normiert -1..+1). Bis dahin werden Nullwerte gemeldet.
-    Galaxy6D::Axes6D axes;
+    // 6D-Berechnung (lib/Galaxy6DMotion) -> HID-Ausgabe, Werte -1..+1
+    Galaxy6D::Axes6D axes = loop_Motion();
     send6D(axes, 0);
 
 
@@ -174,12 +175,11 @@ void loop() {
 
 
   if (Serial.available()) {
-    switch ( Serial.read()) {
-      case 'x' : zeroSensors(); break;
+    char ch = Serial.read();
+    if (!motionCommand(ch)) switch (ch) {   // x, c, n, q, v, i, R: siehe Motion.h
       case 'a' : Serial.println("serial alive"); break;
       case '1' : LED_ON(); break;
       case '2' : LED_OFF();  break;
-
     }
   
   }
