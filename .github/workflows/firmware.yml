@@ -19,6 +19,11 @@ jobs:
         with:
           path: ~/.platformio
           key: pio-${{ hashFiles('Firmware/platformio.ini') }}
+      - name: Test 6D-Berechnung (nativ)
+        run: |
+          cd Firmware/lib/Galaxy6DMotion
+          g++ -std=c++17 -Wall -Wextra -Werror -I src test/test_motion.cpp src/Motion6D.cpp -o test_motion
+          ./test_motion
       - name: Build
         run: |
           pip install platformio
