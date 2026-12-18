@@ -1,13 +1,16 @@
-# temporary until they are managed
-Firmware/*
-Mechanics/*
-SystemSimulation/*
-Electronics/*
+# local only: archives, backups, big measurement data
+**/archive
+**/archiv
+**/*-backups
+*.FCStd1
+*.kicad_prl
+fp-info-cache
+*.rar
+*SFConflict*
 
 _build
 
-ConfigSoftware/*
-ConfigSoftware/.RefPositionData.txt
+ConfigSoftware/.conda
 
 data/*
 other/*

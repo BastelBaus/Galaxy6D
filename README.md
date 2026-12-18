@@ -10,10 +10,10 @@ The project is in early ideation phase. Follow my log on [hackaday.io](https://h
 
 # Content 
 
-* System: Simulation of the measurement system (Python)
+* SystemSimulation: Simulation of the measurement system (Python)
 * Electronics: schematics (KiCad)
 * Mechanics: 3D models of the knob to be 3D printed (FreeCad3D)
-* Firmware: code running on the microcontroller (c/c++)
+* Firmware: code running on the microcontroller (c/c++, PlatformIO). WiFi credentials go into `Firmware/include/secrets.h` (copy from `secrets.h.example`, not in git)
 * Galaxy6DLib: Python library with the knob model used in Simulation and Config Software  (Python)
 * ConfigSoftware: Configuration software (Python)
 * data: filder where measurement and simulation data is stored
