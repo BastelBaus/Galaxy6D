@@ -6,6 +6,7 @@
 
 
 #include "BLE.h"
+#include "HID.h"
 
 #include <Wire.h>
 
@@ -69,6 +70,7 @@ void setup() {
   //setup_OTA();
   //setup_Web();
   setup_BLE();
+  setup_HID(pServer);
 
   Serial.println("Setup finished");
 }
@@ -110,6 +112,11 @@ void loop() {
     readAllSensors();
     //xSemaphoreGive(mutex);
     readIMU();  
+
+    // HID-Ausgabe: hier die Ergebnisse der 6D-Berechnung eintragen
+    // (normiert -1..+1). Bis dahin werden Nullwerte gemeldet.
+    Galaxy6D::Axes6D axes;
+    send6D(axes, 0);
 
 
     //Serial.print("/*");
