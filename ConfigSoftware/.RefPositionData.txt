@@ -1,0 +1,7 @@
+#Latitude: 48° 57' 24.2" N
+#Longitude: 9° 8' 0.3" E
+#BIETIGHEIM-BISSINGEN
+#Magnetic Declination: +3° 34'
+#Declination is POSITIVE (EAST)
+#Inclination: 64° 55'
+#Magnetic field strength: 48783.8 nT

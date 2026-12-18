@@ -2,6 +2,10 @@ name: Galaxy6DLib pytest runner
 
 on: [push]
 
+permissions:
+  contents: write        # coverage comment on commits
+  pull-requests: write
+
 jobs:
   build:
 
