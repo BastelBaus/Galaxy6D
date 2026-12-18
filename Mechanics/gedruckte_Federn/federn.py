@@ -84,14 +84,67 @@ def dummy_knob(d=50.0, h=14.0):
         k -= Pos(x, y, 0) * Cylinder(HOLE_D/2, PEG_H+1.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return k
 
+
+# ---------------------------------------------------------------------------
+# Testaufbau V2: 3 Federn tangential um 45° geneigt (gleichmäßigere 6 Achsen)
+# ---------------------------------------------------------------------------
+V2_R_TOP = 21.0        # Radius der oberen Federaufnahme
+V2_TILT = 45.0         # tangentiale Neigung der Federachse
+V2_BZ = 9.6            # Höhe der unteren Sitzfläche (Mitte)
+SPRING_LEN = 2*DISC_H + L_FREE   # Sitzfläche unten -> Sitzfläche oben
+
+def _v2_frames():
+    out = []
+    for a in ANGLES:
+        ar = math.radians(a)
+        er = Vector(math.cos(ar), math.sin(ar), 0); et = Vector(-math.sin(ar), math.cos(ar), 0)
+        ax = Vector(0, 0, 1)*math.cos(math.radians(V2_TILT)) + et*math.sin(math.radians(V2_TILT))
+        top_xy = er*V2_R_TOP
+        B = Vector(top_xy.X, top_xy.Y, 0) - ax*SPRING_LEN
+        B = Vector(B.X, B.Y, V2_BZ)
+        T = B + ax*SPRING_LEN
+        out.append((B, T, ax))
+    return out
+
+def _along(ax, origin, solid):
+    """Solid (entlang +Z gebaut) auf Achse ax an origin legen."""
+    return Plane(origin=origin, z_dir=ax) * solid
+
+def base_plate_v2(d=82.0, t=4.0):
+    b = Cylinder(d/2, t, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    b = fillet(b.edges().group_by(Axis.Z)[-1], 1.5)
+    for B, T, ax in _v2_frames():
+        seat = _along(ax, B, Cylinder(DISC_D/2+1.5, 10, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        seat -= _along(ax, B, Cylinder(DISC_D/2+0.2, 0.6, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        b += seat
+        b += _along(ax, B - ax*0.6, peg())
+    b = b & Box(200, 200, 100, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return b
+
+def dummy_knob_v2(d=60.0, h=16.0):
+    fr = _v2_frames(); Tz = fr[0][1].Z
+    z0 = Tz - 4.0
+    k = Pos(0, 0, z0) * Cylinder(d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k = fillet(k.edges().group_by(Axis.Z)[-1], 4.0)
+    k = fillet(k.edges().group_by(Axis.Z)[0], 0.8)
+    for B, T, ax in fr:
+        k -= _along(ax, T, Cylinder(DISC_D/2+0.4, 30, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        k -= _along(ax, T, Cylinder(HOLE_D/2, PEG_H+1.0, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    # Mitte entlasten
+    k -= Pos(0, 0, z0) * Cylinder(d/2-12, h-5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return k
+
 PARTS = {
     'F1_Helix_weich_a1.4':   lambda: helix_spring(a=1.4),
     'F2_Helix_mittel_a1.7':  lambda: helix_spring(a=1.7),
     'F3_Helix_hart_a2.0':    lambda: helix_spring(a=2.0),
     'F4_Doppelhelix_a1.4':   lambda: helix_spring(a=1.4, turns=1.5, starts=2),
     'F5_Schlitzrohr':        lambda: slotted_tube(),
+    'F6_Doppelhelix_a1.2':   lambda: helix_spring(a=1.2, turns=1.5, starts=2),
     'T1_Grundplatte':        base_plate,
     'T2_Dummy_Knopf':        dummy_knob,
+    'T3_Grundplatte_V2_schraeg': base_plate_v2,
+    'T4_Dummy_Knopf_V2_schraeg': dummy_knob_v2,
 }
 
 if __name__ == '__main__':

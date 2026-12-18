@@ -55,3 +55,19 @@ Passung zu eng/locker: `HOLE_D` in `federn.py` anpassen.
    (PadTop_Limit), sonst setzen sich die Federn mit der Zeit.
 5. **Später einteilig:** Wenn eine Variante passt, kann man die drei Federn
    direkt an eine Ringscheibe anformen, die mit dem PCB verschraubt wird.
+
+## Testaufbau V2: geneigte Federn
+
+Nach der [6-Achsen-Rechnung](../Steifigkeit_6D/README.md) gleichen drei
+tangential um 45° geneigte Doppelhelix-Federn die Achsen deutlich besser an
+(Faktor 2,1 statt 3,4 bzw. 5,5 bei Version_08).
+
+![Testaufbau V2](testaufbau_v2.png)
+
+| Datei | Was | Druck |
+|---|---|---|
+| F6_Doppelhelix_a1.2 | Doppelhelix mit 1,2 mm Draht, 3 Stück | stehend, 3 Perimeter à 0,4 |
+| T3_Grundplatte_V2_schraeg | Ø82 Platte mit drei 45°-Sitzen | flach, ohne Stützen |
+| T4_Dummy_Knopf_V2_schraeg | Ø60 Knopf mit 45°-Aufnahmen | kopfüber, ggf. Stützen nur in den Schrägtaschen |
+
+Alle Federn F1–F5 passen auch in V2, dann ändert sich nur die Härte.
