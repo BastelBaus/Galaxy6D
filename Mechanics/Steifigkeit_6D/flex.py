@@ -23,14 +23,14 @@ def structure_K(nodes, elems, fixed, master, ref, E=E_, G=G_):
     Kr=T.T@K@T
     Kff=Kr[:nf,:nf]; Kfm=Kr[:nf,nf:]; Kmm=Kr[nf:,nf:]
     return Kmm-Kfm.T@np.linalg.solve(Kff,Kfm)
-def spiral_plate(r_in=6, r_out=27, arms=3, sweep=270, w=2.0, t=1.6, z=0, nel=40, ref=(0,0,0)):
-    """Planare Spiralfeder: innen Nabe (master), außen eingespannt."""
+def spiral_plate(r_in=6, r_out=27, arms=3, sweep=270, w=2.0, t=1.6, z=0, nel=40, ref=(0,0,0), ease=False):
+    """Planare Spiralfeder: innen Nabe (master), außen eingespannt. ease: Arm läuft tangential in Nabe und Ring ein."""
     nodes=[];elems=[];fixed=[];master=[]
     s=rect(w,t)
     for a in range(arms):
         ph=2*np.pi*a/arms; base=len(nodes)
         for k in range(nel+1):
-            f=k/nel; r=r_in+(r_out-r_in)*f; th=ph+np.radians(sweep)*f
+            f=k/nel; g=3*f*f-2*f**3 if ease else f; r=r_in+(r_out-r_in)*g; th=ph+np.radians(sweep)*f
             nodes.append([r*np.cos(th),r*np.sin(th),z])
         for k in range(nel): elems.append((base+k,base+k+1,s))
         master.append(base); fixed.append(base+nel)

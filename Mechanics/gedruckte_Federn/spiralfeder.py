@@ -19,11 +19,14 @@ PIN_D, PIN_H, PIN_R = 3.0, 2.5, 27.25
 STOP_GAP = 4.0                   # Luft Knopf-Unterseite über Rahmen = Überlastanschlag
 KNOB_D, KNOB_H = 50.0, 14.0
 
-def spiral_arm(phase_deg, sweep=SWEEP, n=60):
+def spiral_arm(phase_deg, sweep=SWEEP, n=60, ease=False):
+    """ease: Radius als Smoothstep, der Arm läuft tangential in Nabe und Ring ein (keine Knicke)."""
     pts_c = []
+    if ease: n = 120
     for k in range(n+1):
         f = k/n
-        r = (R_HUB-0.5) + (R_RING+0.5-(R_HUB-0.5))*f
+        g = 3*f*f - 2*f**3 if ease else f
+        r = (R_HUB-0.5) + (R_RING+0.5-(R_HUB-0.5))*g
         th = math.radians(phase_deg + sweep*f)
         pts_c.append((r*math.cos(th), r*math.sin(th)))
     left, right = [], []
@@ -42,10 +45,10 @@ def hex_prism(af, h):
         RegularPolygon(af/math.sqrt(3), 6)
     return extrude(sk.sketch, h)
 
-def spiral_layer(sweep=SWEEP, hole=None):
+def spiral_layer(sweep=SWEEP, hole=None, ease=False):
     s = Cylinder(R_HUB, T, align=(Align.CENTER, Align.CENTER, Align.MIN))
     for a in range(ARMS):
-        s += spiral_arm(360*a/ARMS, sweep)
+        s += spiral_arm(360*a/ARMS, sweep, ease=ease)
     s -= hex_prism(hole or HEX+HEX_CL, T)
     return s
 
@@ -73,9 +76,37 @@ def frame_lower(sweep=SWEEP):
     for p in pin(H, PIN_H): f += p
     return f
 
+FILLET_2D = 1.5                  # V4b: Ausrundung Arm/Nabe und Arm/Ring (2D-Schließen: +r, dann -r)
+
+def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80):
+    """Nabe + Arme + Ring als eine Fläche (shapely), konkave Übergänge per Schließen (+rf/-rf) mit Radius rf ausgerundet."""
+    from shapely.geometry import Point, Polygon as SPoly
+    from shapely.ops import unary_union
+    shapes = [Point(0, 0).buffer(R_HUB, 128), Point(0, 0).buffer(RING_OUT, 256).difference(Point(0, 0).buffer(R_RING, 256))]
+    for a in range(ARMS):
+        pts = []
+        for k in range(n+1):
+            fr = k/n
+            r = (R_HUB-0.5) + (R_RING+0.5-(R_HUB-0.5))*fr
+            th = math.radians(360*a/ARMS + sweep*fr)
+            pts.append((r*math.cos(th), r*math.sin(th)))
+        L, R = [], []
+        for k, (x, y) in enumerate(pts):
+            x0, y0 = pts[max(k-1, 0)]; x1, y1 = pts[min(k+1, n)]
+            dx, dy = x1-x0, y1-y0; l = math.hypot(dx, dy); nx, ny = -dy/l, dx/l
+            L.append((x+nx*W/2, y+ny*W/2)); R.append((x-nx*W/2, y-ny*W/2))
+        shapes.append(SPoly(L+R[::-1]))
+    g = unary_union(shapes).buffer(rf, 32).buffer(-rf, 32).simplify(0.01)
+    with BuildSketch() as sk:
+        Polygon(*list(g.exterior.coords)[:-1], align=None)
+        for hole in g.interiors:
+            Polygon(*list(hole.coords)[:-1], align=None, mode=Mode.SUBTRACT)
+    return sk.sketch
+
 def spiral_disc(sweep=SWEEP):
     """Steckbare Spiralscheibe, oben und unten gleich: Ring mit 3 Löchern für die Stifte."""
-    p = spiral_layer(sweep, HEX_N+HEX_CL_N) + ring(0, T)
+    p = extrude(spiral_layer_2d(sweep), T)
+    p -= hex_prism(HEX_N+HEX_CL_N, T)
     for h in holes(0, T): p -= h
     return p
 
