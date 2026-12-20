@@ -71,3 +71,24 @@ tangential um 45° geneigte Doppelhelix-Federn die Achsen deutlich besser an
 | T4_Dummy_Knopf_V2_schraeg | Ø60 Knopf mit 45°-Aufnahmen | kopfüber, ggf. Stützen nur in den Schrägtaschen |
 
 Alle Federn F1–F5 passen auch in V2, dann ändert sich nur die Härte.
+
+## Testaufbau V3 (nach dem ersten Drucktest)
+
+Ergebnis Drucktest: F1, F4, F6 zu filigran; F2 grenzwertig; F3 (2,0 mm Draht) druckt gut;
+F5 zu steif. Schräge Federn fühlten sich besser an als senkrechte, mit F2/F3 aber etwas zu steif.
+Knopf Ø60 zu groß, Knopf bleibt Ø50.
+
+V3: Knopf Ø50, Grundplatte Ø66 (Gehäusegröße), drei Federn 10° nach innen geneigt,
+Federköpfe auf R17. Neue Federn mit 2,0 mm Draht (wie F3), aber weicher durch Wendel Ø10
+und 24 mm freie Länge:
+
+| Datei | Was | Weg bei 2 N gegenüber V2+F2 |
+|---|---|---|
+| F7_Helix_a2.0_D10_n4 | 4 Windungen | ≈ 1,5× weicher |
+| F8_Helix_a2.0_D10_n5 | 5 Windungen | ≈ 1,9× weicher |
+| T5_Grundplatte_V3 | Ø66, drei 10°-Sitze | – |
+| T6_Knopf_V3_D50 | Ø50 × 14, R4 | – |
+
+![Testaufbau V3](testaufbau_v3.png)
+
+Platte: `platten/Galaxy6D_Testplatte_V3.3mf` (Grundplatte, Knopf, je 3× F7 und F8).

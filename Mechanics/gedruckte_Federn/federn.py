@@ -16,19 +16,21 @@ def peg():
     p = Cylinder(PEG_D/2, PEG_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return chamfer(p.edges().group_by(Axis.Z)[-1], 0.4)
 
-def end_discs():
-    bot = Cylinder(DISC_D/2, DISC_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+def end_discs(disc_d=None, l_free=None):
+    disc_d = disc_d or DISC_D; l_free = l_free or L_FREE
+    bot = Cylinder(disc_d/2, DISC_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
     bot -= Cylinder(HOLE_D/2, DISC_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    top = Pos(0, 0, DISC_H + L_FREE) * Cylinder(DISC_D/2, DISC_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    top += Pos(0, 0, 2*DISC_H + L_FREE) * peg()
+    top = Pos(0, 0, DISC_H + l_free) * Cylinder(disc_d/2, DISC_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    top += Pos(0, 0, 2*DISC_H + l_free) * peg()
     return bot, top
 
-def coil(D, a, turns, phase=0.0):
+def coil(D, a, turns, phase=0.0, l_free=None):
+    l_free = l_free or L_FREE
     """Schraubenfeder mit quadratischem Draht a x a, mittlerer Ø D.
     Läuft je 0.5 Windung in die Endscheiben hinein."""
     z0 = DISC_H - a/2 - 0.3
-    h = L_FREE + 2*(a/2 + 0.3)
-    pitch = L_FREE / turns
+    h = l_free + 2*(a/2 + 0.3)
+    pitch = l_free / turns
     tot_turns = h / pitch
     path = Helix(pitch=pitch, height=h, radius=D/2, center=(0, 0, z0))
     path = Rot(0, 0, phase) * path
@@ -38,11 +40,11 @@ def coil(D, a, turns, phase=0.0):
     prof = prof_plane * Rectangle(a, a)
     return sweep(prof, path=path, frame=SweepFrame.FRENET)
 
-def helix_spring(D=8.0, a=1.7, turns=3.0, starts=1):
-    bot, top = end_discs()
+def helix_spring(D=8.0, a=1.7, turns=3.0, starts=1, disc_d=None, l_free=None):
+    bot, top = end_discs(disc_d, l_free)
     s = bot + top
     for i in range(starts):
-        s += coil(D, a, turns, phase=360*i/starts)
+        s += coil(D, a, turns, phase=360*i/starts, l_free=l_free)
     return s
 
 def slotted_tube(od=10.0, wall=1.6, slot=1.2, ring=1.2, bridge=2.2):
@@ -134,6 +136,48 @@ def dummy_knob_v2(d=60.0, h=16.0):
     k -= Pos(0, 0, z0) * Cylinder(d/2-12, h-5, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return k
 
+# ---------------------------------------------------------------------------
+# Testaufbau V3: Knopf Ø50, Gehäuse-Ø66, 3 Federn 10° nach innen geneigt
+# Federn F7/F8: Draht 2,0 mm (druckt sauber wie F3), Wendel Ø10, 24 mm frei
+# ---------------------------------------------------------------------------
+V3_R_TOP, V3_LEAN, V3_BZ = 17.0, 10.0, 7.0
+V3_DISC, V3_LFREE = 13.5, 24.0
+V3_LEN = 2*DISC_H + V3_LFREE
+
+def _v3_frames():
+    out = []
+    for a in ANGLES:
+        ar = math.radians(a)
+        er = Vector(math.cos(ar), math.sin(ar), 0)
+        ax = Vector(0, 0, 1)*math.cos(math.radians(V3_LEAN)) - er*math.sin(math.radians(V3_LEAN))
+        top = er*V3_R_TOP
+        B = Vector(top.X, top.Y, 0) - ax*V3_LEN
+        B = Vector(B.X, B.Y, V3_BZ)
+        out.append((B, B + ax*V3_LEN, ax))
+    return out
+
+def base_plate_v3(d=66.0, t=4.0):
+    b = Cylinder(d/2, t, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    b = fillet(b.edges().group_by(Axis.Z)[-1], 1.5)
+    for B, T, ax in _v3_frames():
+        seat = _along(ax, B, Cylinder(V3_DISC/2+1.5, 8, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        seat -= _along(ax, B, Cylinder(V3_DISC/2+0.2, 0.6, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        b += seat
+        b += _along(ax, B - ax*0.6, peg())
+    return b & Box(200, 200, 100, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+def dummy_knob_v3(d=50.0, h=14.0):
+    fr = _v3_frames(); Tz = fr[0][1].Z
+    z0 = Tz - 3.0
+    k = Pos(0, 0, z0) * Cylinder(d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k = fillet(k.edges().group_by(Axis.Z)[-1], 4.0)
+    k = fillet(k.edges().group_by(Axis.Z)[0], 0.8)
+    for B, T, ax in fr:
+        k -= _along(ax, T, Cylinder(V3_DISC/2+0.4, 30, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        k -= _along(ax, T, Cylinder(HOLE_D/2, PEG_H+1.0, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    k -= Pos(0, 0, z0) * Cylinder(9, h-5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return k
+
 PARTS = {
     'F1_Helix_weich_a1.4':   lambda: helix_spring(a=1.4),
     'F2_Helix_mittel_a1.7':  lambda: helix_spring(a=1.7),
@@ -141,10 +185,14 @@ PARTS = {
     'F4_Doppelhelix_a1.4':   lambda: helix_spring(a=1.4, turns=1.5, starts=2),
     'F5_Schlitzrohr':        lambda: slotted_tube(),
     'F6_Doppelhelix_a1.2':   lambda: helix_spring(a=1.2, turns=1.5, starts=2),
+    'F7_Helix_a2.0_D10_n4':  lambda: helix_spring(D=10, a=2.0, turns=4, disc_d=V3_DISC, l_free=V3_LFREE),
+    'F8_Helix_a2.0_D10_n5':  lambda: helix_spring(D=10, a=2.0, turns=5, disc_d=V3_DISC, l_free=V3_LFREE),
     'T1_Grundplatte':        base_plate,
     'T2_Dummy_Knopf':        dummy_knob,
     'T3_Grundplatte_V2_schraeg': base_plate_v2,
     'T4_Dummy_Knopf_V2_schraeg': dummy_knob_v2,
+    'T5_Grundplatte_V3': base_plate_v3,
+    'T6_Knopf_V3_D50': dummy_knob_v3,
 }
 
 if __name__ == '__main__':
