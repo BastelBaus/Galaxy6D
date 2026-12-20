@@ -13,8 +13,8 @@ H = 20.0                         # Abstand untere/obere Spiralebene (Unterkante 
 RING_OUT = 29.5                  # Außenradius Rahmen/Ring
 HEX = 7.0                        # Schlüsselweite Stiel
 HEX_CL = 0.25                    # Spiel Sechskant (erster V4-Druck, zu locker)
-HEX_N, HEX_W = 6.0, 8.0          # V4b Stufenstift: SW6 in den Naben/im Knopf, SW8 dazwischen als Anschlag
-HEX_CL_N = 0.10                  # V4b: engerer Sitz SW6 (Klemmsitz)
+HEX_N, HEX_W = 7.0, 9.0          # V4b Stufenstift: SW7 in den Naben und im (alten) Knopf, SW9 dazwischen als Anschlag
+HEX_CL_N = 0.10                  # V4b: engerer Sitz SW7 in den Naben (Klemmsitz)
 PIN_D, PIN_H, PIN_R = 3.0, 2.5, 27.25
 STOP_GAP = 4.0                   # Luft Knopf-Unterseite über Rahmen = Überlastanschlag
 KNOB_D, KNOB_H = 50.0, 14.0
@@ -107,8 +107,8 @@ def stem(h=H):
     return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
 
 def stem_step(h=H):
-    """V4b Stufenstift: SW6 unten (2 mm, in der unteren Nabe), SW8 bis zur oberen Nabe (Anschlag für beide Naben),
-    SW6 durch die obere Nabe und 4+6 mm in den Knopf. Druck stehend."""
+    """V4b Stufenstift: SW7 unten (2 mm, in der unteren Nabe), SW9 bis zur oberen Nabe (Anschlag für beide Naben),
+    SW7 durch die obere Nabe und 6 mm in den alten Knopf S6 (Stiftende = Lochgrund, hält 4 mm Luft). Druck stehend."""
     top = h + T + STOP_GAP + 6.0
     s = hex_prism(HEX_N, top)
     s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
@@ -151,14 +151,13 @@ PARTS = {
     'S11_Spirale_300':               lambda: spiral_disc(300),
     'S12_Stufenstift_H20':           lambda: stem_step(20),
     'S13_Stufenstift_H24':           lambda: stem_step(24),
-    'S14_Knopf_D50_Zapfen':          knob_step,
 }
 
 def assembly(sweep=270, h=H):
     """V4b steckbar."""
     z0 = FOOT
     return [foot_ring(), Pos(0, 0, z0)*spiral_disc(sweep), Pos(0, 0, z0+T)*spacer(h),
-            Pos(0, 0, z0+h)*spiral_disc(sweep), Pos(0, 0, z0)*stem_step(h), Pos(0, 0, z0+h+T+STOP_GAP)*knob_step()]
+            Pos(0, 0, z0+h)*spiral_disc(sweep), Pos(0, 0, z0)*stem_step(h), Pos(0, 0, z0+h+T+STOP_GAP)*knob()]
 
 if __name__ == '__main__':
     import os
