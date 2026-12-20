@@ -7,6 +7,7 @@ Weg am Knopfrand (R=25 mm) bei 2 N am Rand.
 import sys, numpy as np, matplotlib
 matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from stiff import *
+from flex import spiral_plate
 H=20.0
 designs=[
  ('Version_08: Metallfeder 25×6, senkrecht, R22,6', spring_K(5.5,10,H,*STEEL,('rd',0.5)), 22.6, 7, 0),
@@ -20,12 +21,16 @@ for d in designs:
     name,Ks,r,dz,g=d[:5]; b=d[5] if len(d)>5 else 0; h=d[6] if len(d)>6 else H
     t=travels(knob_K_tilt(Ks,r,h,h+dz,b,g)); rows.append(t)
     print(f'{name:48s} Faktor max/min {t.max()/t.min():.1f}  ', ' '.join(f'{v:5.2f}' for v in t))
+# V4: Doppel-Spiralfeder (2 Ebenen, 3 Arme 270°, 2x2 mm, Abstand 20)
+_K4=spiral_plate(6,25,3,270,2.0,2.0,0,24,(0,0,30))+spiral_plate(6,25,3,270,2.0,2.0,20,24,(0,0,30))
+t=travels(_K4); rows.append(t); designs.append(('V4: Doppel-Spiralfeder, Knopf Ø50',)) 
+print(f"{'V4: Doppel-Spiralfeder, Knopf Ø50':48s} Faktor max/min {t.max()/t.min():.1f}  ", ' '.join(f'{v:5.2f}' for v in t))
 out=sys.argv[1] if len(sys.argv)>1 else 'sim6d.png'
-cols=['#257de0','#f47230','#00b894','#f2a600']
+cols=['#257de0','#f47230','#00b894','#f2a600','#ee7fac']
 fig,ax=plt.subplots(figsize=(9,4.6))
-w=0.2; x=np.arange(6)
+w=0.165; x=np.arange(6)
 for i,(d,t) in enumerate(zip(designs,rows)):
-    ax.bar(x+(i-1.5)*w,t,w-0.03,color=cols[i],label=f'{d[0]}  (Faktor {t.max()/t.min():.1f})',zorder=3)
+    ax.bar(x+(i-2)*w,t,w-0.03,color=cols[i],label=f'{d[0]}  (Faktor {t.max()/t.min():.1f})',zorder=3)
 ax.set_xticks(x,axes,color='#191919'); ax.set_ylabel('Weg bei 2 N [mm]',color='#666666')
 ax.grid(axis='y',color='#e6e6e6',zorder=0); ax.spines[['top','right']].set_visible(False)
 for s in ['left','bottom']: ax.spines[s].set_color('#bbbbbb')

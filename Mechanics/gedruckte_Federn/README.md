@@ -92,3 +92,24 @@ und 24 mm freie Länge:
 ![Testaufbau V3](testaufbau_v3.png)
 
 Platte: `platten/Galaxy6D_Testplatte_V3.3mf` (Grundplatte, Knopf, je 3× F7 und F8).
+
+## V4: Doppel-Spiralfeder (ganz anderes Prinzip)
+
+Zwei flache Spiralscheiben (je 3 Arme, 2 × 2 mm) im Abstand von 20 mm, verbunden durch
+einen Sechskant-Stiel, auf dem der Knopf Ø50 sitzt. Eine Spirale allein ist in Z und
+beim Kippen weich, seitlich aber steif. Zwei Ebenen übereinander machen das Kippen
+über den Abstand steif. So gleichen sich alle Achsen an: **Faktor 1,2**, bei 2 N
+2,9–3,5 mm Weg in allen Achsen (Rechnung `Steifigkeit_6D/flex.py`).
+Spannung im Arm bei 2 N ca. 10 MPa, der Knopf schlägt nach 4 mm am Rahmen an.
+
+![V4](testaufbau_v4.png)
+
+| Datei | Was | Druck |
+|---|---|---|
+| S1_Rahmen_untere_Spirale_270 | Rahmen Ø59 mit unterer Spirale (270°, weicher) | Spirale aufs Bett |
+| S2_obere_Spirale_270 | obere Spiralscheibe 270° | flach |
+| S3/S4 …_240 | dasselbe mit 240° (ca. 25 % steifer) | flach |
+| S5_Stiel_SW7 | Sechskant SW7, in beide Naben und den Knopf gesteckt | stehend |
+| S6_Knopf_D50 | Knopf Ø50 mit Sechskant-Aufnahme | kopfüber |
+
+Platte: `platten/Galaxy6D_Testplatte_V4_Spirale.3mf`. Erzeugt mit `spiralfeder.py`.
