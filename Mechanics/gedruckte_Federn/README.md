@@ -78,7 +78,7 @@ Ergebnis Drucktest: F1, F4, F6 zu filigran; F2 grenzwertig; F3 (2,0 mm Draht) dr
 F5 zu steif. Schräge Federn fühlten sich besser an als senkrechte, mit F2/F3 aber etwas zu steif.
 Knopf Ø60 zu groß, Knopf bleibt Ø50.
 
-V3: Knopf Ø50, Grundplatte Ø66 (Gehäusegröße), drei Federn 10° nach innen geneigt,
+V3: Knopf Ø50, Grundplatte Ø60, drei Federn 10° nach innen geneigt,
 Federköpfe auf R17. Neue Federn mit 2,0 mm Draht (wie F3), aber weicher durch Wendel Ø10
 und 24 mm freie Länge:
 
@@ -86,7 +86,7 @@ und 24 mm freie Länge:
 |---|---|---|
 | F7_Helix_a2.0_D10_n4 | 4 Windungen | ≈ 1,5× weicher |
 | F8_Helix_a2.0_D10_n5 | 5 Windungen | ≈ 1,9× weicher |
-| T5_Grundplatte_V3 | Ø66, drei 10°-Sitze | – |
+| T5_Grundplatte_V3 | Ø60 (so klein wie die Sitze erlauben), drei 10°-Sitze auf senkrechten Sockeln | – |
 | T6_Knopf_V3_D50 | Ø50 × 14, R4 | – |
 
 ![Testaufbau V3](testaufbau_v3.png)

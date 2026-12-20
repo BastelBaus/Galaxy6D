@@ -156,12 +156,22 @@ def _v3_frames():
         out.append((B, B + ax*V3_LEN, ax))
     return out
 
-def base_plate_v3(d=66.0, t=4.0):
-    b = Cylinder(d/2, t, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    b = fillet(b.edges().group_by(Axis.Z)[-1], 1.5)
+def base_plate_v3(d=None, t=3.0):
+    """Grundplatte so klein wie möglich: Außen-Ø = äußerster Punkt der Federsitze + 0,8 mm."""
+    seats = []
     for B, T, ax in _v3_frames():
-        seat = _along(ax, B, Cylinder(V3_DISC/2+1.5, 8, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        # senkrechter Sockel unter dem Sitz, oben schräg (senkrecht zur Federachse) abgeschnitten
+        seat = Pos(B.X, B.Y, 0) * Cylinder(V3_DISC/2+0.8, B.Z+5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        seat -= _along(ax, B, Box(60, 60, 20, align=(Align.CENTER, Align.CENTER, Align.MIN)))
         seat -= _along(ax, B, Cylinder(V3_DISC/2+0.2, 0.6, align=(Align.CENTER, Align.CENTER, Align.MAX)))
+        seats.append((seat, B, ax))
+    if d is None:
+        r = max((v.X**2 + v.Y**2)**0.5 for s_, B, ax in seats
+                for v in (s_ & Box(200, 200, 100, align=(Align.CENTER, Align.CENTER, Align.MIN))).vertices())
+        d = 2*(r + 0.8)
+    b = Cylinder(d/2, t, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    b = fillet(b.edges().group_by(Axis.Z)[-1], 1.0)
+    for seat, B, ax in seats:
         b += seat
         b += _along(ax, B - ax*0.6, peg())
     return b & Box(200, 200, 100, align=(Align.CENTER, Align.CENTER, Align.MIN))
