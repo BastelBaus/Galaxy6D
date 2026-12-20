@@ -113,3 +113,21 @@ Spannung im Arm bei 2 N ca. 10 MPa, der Knopf schlägt nach 4 mm am Rahmen an.
 | S6_Knopf_D50 | Knopf Ø50 mit Sechskant-Aufnahme | kopfüber |
 
 Platte: `platten/Galaxy6D_Testplatte_V4_Spirale.3mf`. Erzeugt mit `spiralfeder.py`.
+
+## V4b: steckbare Doppel-Spiralfeder (Dezember 2026)
+
+Ergebnis des V4-Tests: deutlich besser als die Schraubenfedern. Roll, Pitch und Yaw passen,
+X/Y ist noch etwas schwer. Deshalb gibt es V4b, alles steckbar, damit sich Varianten tauschen lassen:
+
+Fußring S7 (6 mm, Luft für den Stiel in Z) → Spirale → Zwischenring S8/S9 → Spirale → alter Knopf S6.
+
+| Datei | Was |
+|---|---|
+| S7_Fussring | Ring 6 mm, 3 lange Stifte Ø3 durch die untere Scheibe in den Zwischenring |
+| S8_Zwischenring_H20 / S9_Zwischenring_H24 | Abstand der Spiralen 20 bzw. 24 mm, unten Löcher, oben Stifte |
+| S10_Spirale_270 / S11_Spirale_300 | Spiralscheibe, oben und unten gleich (je 2×), Arme mit R1,5 in Nabe und Ring ausgerundet, SW7-Loch mit 0,1 mm Spiel |
+| S12_Stufenstift_H20 / S13_Stufenstift_H24 | SW7 (2 mm in der unteren Nabe), SW9 als Anschlag für beide Naben, SW7 durch die obere Nabe und 6 mm in den Knopf S6 |
+
+Rechnung (Weg bei 2 N): 300° mit 24 mm Abstand macht X/Y etwa 20 % leichter, Roll/Pitch bleiben wie bei 270°/20.
+Außen-Ø 59 mm, passt damit in die Grenze durch den Eisenblock (Ø60 + Wand).
+Platte: `platten/Galaxy6D_Testplatte_V4b_steckbar.3mf` (ohne Brim drucken).
