@@ -12,7 +12,9 @@ W, T = 2.0, 2.0                  # Armbreite (in der Ebene) x Dicke (Schichtrich
 H = 20.0                         # Abstand untere/obere Spiralebene (Unterkante zu Unterkante)
 RING_OUT = 29.5                  # Außenradius Rahmen/Ring
 HEX = 7.0                        # Schlüsselweite Stiel
-HEX_CL = 0.25                    # Spiel Sechskant (Presspassung ~0,1-0,25)
+HEX_CL = 0.25                    # Spiel Sechskant (erster V4-Druck, zu locker)
+HEX_N, HEX_W = 6.0, 8.0          # V4b Stufenstift: SW6 in den Naben/im Knopf, SW8 dazwischen als Anschlag
+HEX_CL_N = 0.10                  # V4b: engerer Sitz SW6 (Klemmsitz)
 PIN_D, PIN_H, PIN_R = 3.0, 2.5, 27.25
 STOP_GAP = 4.0                   # Luft Knopf-Unterseite über Rahmen = Überlastanschlag
 KNOB_D, KNOB_H = 50.0, 14.0
@@ -40,11 +42,11 @@ def hex_prism(af, h):
         RegularPolygon(af/math.sqrt(3), 6)
     return extrude(sk.sketch, h)
 
-def spiral_layer(sweep=SWEEP):
+def spiral_layer(sweep=SWEEP, hole=None):
     s = Cylinder(R_HUB, T, align=(Align.CENTER, Align.CENTER, Align.MIN))
     for a in range(ARMS):
         s += spiral_arm(360*a/ARMS, sweep)
-    s -= hex_prism(HEX+HEX_CL, T)
+    s -= hex_prism(hole or HEX+HEX_CL, T)
     return s
 
 def ring(z0, h):
@@ -54,26 +56,75 @@ def ring(z0, h):
 def pins_pos():
     return [(PIN_R*math.cos(math.radians(a)), PIN_R*math.sin(math.radians(a))) for a in (30, 150, 270)]
 
+FOOT = 6.0                       # Fußring unter der unteren Spirale: Luft für den Stiel beim Drücken in Z
+HOLE_CL = 0.15                   # Spiel Stift/Loch
+SOCK = 3.0                       # Tiefe der Stiftlöcher unten im Zwischenring
+
+def pin(z0, h):
+    return [Pos(x, y, z0) * Cylinder(PIN_D/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) for x, y in pins_pos()]
+
+def holes(z0, h, d=PIN_D+2*HOLE_CL):
+    return [Pos(x, y, z0) * Cylinder(d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) for x, y in pins_pos()]
+
 def frame_lower(sweep=SWEEP):
-    """Rahmen mit unterer Spirale (druckt flach, Spirale liegt auf dem Bett)."""
+    """(alt, V4 erster Druck) Rahmen mit fest angebauter unterer Spirale."""
     f = spiral_layer(sweep) + ring(0, H)
     f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[-1], 1.0)
-    for x, y in pins_pos():
-        f += Pos(x, y, H) * Cylinder(PIN_D/2, PIN_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for p in pin(H, PIN_H): f += p
     return f
 
-def plate_upper(sweep=SWEEP):
-    """Obere Spiralscheibe, liegt mit dem Ring auf dem Rahmen, Löcher für die Stifte."""
-    p = spiral_layer(sweep) + ring(0, T)
-    for x, y in pins_pos():
-        p -= Pos(x, y, 0) * Cylinder(PIN_D/2+0.15, T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+def spiral_disc(sweep=SWEEP):
+    """Steckbare Spiralscheibe, oben und unten gleich: Ring mit 3 Löchern für die Stifte."""
+    p = spiral_layer(sweep, HEX_N+HEX_CL_N) + ring(0, T)
+    for h in holes(0, T): p -= h
     return p
 
-def stem():
+def plate_upper(sweep=SWEEP):
+    """(alt, erster V4-Druck) obere Scheibe mit SW7-Loch."""
+    p = spiral_layer(sweep) + ring(0, T)
+    for h in holes(0, T): p -= h
+    return p
+
+def foot_ring():
+    """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring."""
+    f = ring(0, FOOT)
+    f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[0], 0.8)
+    for p in pin(FOOT, T + SOCK - 0.3): f += p
+    return f
+
+def spacer(h=H):
+    """Zwischenring zwischen den Scheiben (Höhe h - T). Unten Löcher, oben Stifte für die obere Scheibe."""
+    hs = h - T
+    r = ring(0, hs)
+    for x in holes(0, SOCK): r -= x
+    for p in pin(hs, PIN_H): r += p
+    return r
+
+def stem(h=H):
     """Sechskant-Stiel: unten in untere Nabe, durch obere Nabe, oben in den Knopf."""
-    top = H + T + STOP_GAP + 6.0      # 6 mm im Knopf
+    top = h + T + STOP_GAP + 6.0      # 6 mm im Knopf
     s = hex_prism(HEX, top)
     return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+
+def stem_step(h=H):
+    """V4b Stufenstift: SW6 unten (2 mm, in der unteren Nabe), SW8 bis zur oberen Nabe (Anschlag für beide Naben),
+    SW6 durch die obere Nabe und 4+6 mm in den Knopf. Druck stehend."""
+    top = h + T + STOP_GAP + 6.0
+    s = hex_prism(HEX_N, top)
+    s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
+    return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+
+def knob_step():
+    """V4b Knopf: Zapfen Ø11,5 ragt STOP_GAP nach unten und liegt auf der oberen Nabe,
+    so bleibt die Luft zum Ring (Überlastanschlag). SW6-Loch STOP_GAP+6 tief."""
+    k = Cylinder(KNOB_D/2, KNOB_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k = fillet(k.edges().group_by(Axis.Z)[-1], 4.0)
+    k = fillet(k.edges().group_by(Axis.Z)[0], 0.8)
+    k -= Cylinder(KNOB_D/2-2.4, KNOB_H-5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k += Cylinder(7.5, KNOB_H-3, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k += Pos(0, 0, -STOP_GAP) * Cylinder(5.75, STOP_GAP, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k -= Pos(0, 0, -STOP_GAP) * hex_prism(HEX_N+HEX_CL_N, STOP_GAP+6.0)
+    return k
 
 def knob():
     k = Cylinder(KNOB_D/2, KNOB_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -85,17 +136,29 @@ def knob():
     return k
 
 PARTS = {
+    # erster V4-Druck (untere Spirale fest im Rahmen)
     'S1_Rahmen_untere_Spirale_270':  lambda: frame_lower(270),
-    'S2_obere_Spirale_270':          lambda: plate_upper(270),
+    'S2_obere_Spirale_270':          lambda: spiral_disc(270),
     'S3_Rahmen_untere_Spirale_240':  lambda: frame_lower(240),
-    'S4_obere_Spirale_240':          lambda: plate_upper(240),
+    'S4_obere_Spirale_240':          lambda: spiral_disc(240),
     'S5_Stiel_SW7':                  stem,
     'S6_Knopf_D50':                  knob,
+    # V4b steckbar: Fußring + Scheibe + Zwischenring + Scheibe, beide Scheiben gleich
+    'S7_Fussring':                   foot_ring,
+    'S8_Zwischenring_H20':           lambda: spacer(20),
+    'S9_Zwischenring_H24':           lambda: spacer(24),
+    'S10_Spirale_270':               lambda: spiral_disc(270),
+    'S11_Spirale_300':               lambda: spiral_disc(300),
+    'S12_Stufenstift_H20':           lambda: stem_step(20),
+    'S13_Stufenstift_H24':           lambda: stem_step(24),
+    'S14_Knopf_D50_Zapfen':          knob_step,
 }
 
-def assembly(sweep=270):
-    z_knob = H + T + STOP_GAP
-    return [frame_lower(sweep), Pos(0, 0, H)*plate_upper(sweep), stem(), Pos(0, 0, z_knob)*knob()]
+def assembly(sweep=270, h=H):
+    """V4b steckbar."""
+    z0 = FOOT
+    return [foot_ring(), Pos(0, 0, z0)*spiral_disc(sweep), Pos(0, 0, z0+T)*spacer(h),
+            Pos(0, 0, z0+h)*spiral_disc(sweep), Pos(0, 0, z0)*stem_step(h), Pos(0, 0, z0+h+T+STOP_GAP)*knob_step()]
 
 if __name__ == '__main__':
     import os
