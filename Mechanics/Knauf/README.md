@@ -7,10 +7,12 @@
 - Ø61 × 16, 24,5 cm³, Oberseite geschlossen. 3 × M2,5×12 Messing von unten durch das Gerüst in Einschmelzmuttern
   M2,5 (höchstens 5 mm lang, Loch Ø3,6 × 5,5) im Puck.
 - **Gerüst:** braucht statt der Mutternlöcher Durchgang Ø2,9 und von unten eine Senkung Ø5,4 × 4 bei R21, 30/150/270°.
-  `O4_Vorschlag_Loecher` zeigt das; maßgeblich ist `Gesamtmodell_V4/oberteil.py`.
+  Im Gerüst V4e umgesetzt; `O4_Vorschlag_Loecher` war der Vorschlag dazu, maßgeblich ist `Gesamtmodell_V4/oberteil.py`.
 - **Montage:** Puck und Gerüst verschrauben, dann zusammen auf den Stift stecken. Demontage umgekehrt: Einheit
   abziehen und kippen. Dafür brauchen die MPU-Kabel etwa 5 cm Reserve unter dem Stift.
-- **Offen:** Das Gerüst steckt nur auf dem Stift (SW7 in SW7,25) und hat keine Sicherung gegen Abziehen nach oben.
+- **Sicherung nach oben:** Madenschraube M2×4 seitlich im Gerüst, drückt auf eine Fläche des Sechskants. Vorschlag: 90°,
+  z 41 (2 mm über der Unterkante), dann bleibt sie unter dem Puckrand (z 41,8) mit Inbus 0,9 erreichbar. Lage in Abstimmung.
+- **Teile:** 3 × M2,5×12 Zylinderkopf, 3 × Einschmelzmutter M2,5, 1 × Madenschraube M2×4, alles Messing (kein Stahl).
 - **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 46°.
 - **Geprüft** (`pruefung_puck.py`): keine Überschneidung, bis 25° Kippung setzt immer das Gerüst zuerst auf
   (Reserve bei 13,5°: 1,6 mm).
