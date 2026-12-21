@@ -274,16 +274,24 @@ def _ant_groove(h):
         Polygon(*pts, align=None)
     return extrude(sk.sketch, h)
 
+LITZE_ANG, LITZE_R0, LITZE_R1, LITZE_W = 125.0, 20.9, 26.2, 3.4    # Aussparung für das Sensorlitzen-Bündel Ø2,8 (wie oberteil.cable_notch)
+
+def _litze_notch(h):
+    a = LITZE_ANG
+    return Pos((LITZE_R0+LITZE_R1)/2*math.cos(math.radians(a)), (LITZE_R0+LITZE_R1)/2*math.sin(math.radians(a)), -0.5) * Rot(0, 0, a) * \
+        Box(LITZE_R1 - LITZE_R0, LITZE_W, h + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
 def foot_ring_full(t=3.0):
     """Fußring Ø72,4, steht auf dem Unterteil. Unten Nut für das obere Ende der Folienantenne."""
     f = ring(0, FOOT)
     f = _widen(f, FOOT)
     f -= _ant_groove(ANT_TOP + 0.5)
+    f -= _litze_notch(FOOT)
     for p in pin(FOOT, t + SOCK - 0.3, PIN_D_LOOSE): f += p
     return f
 
 def spiral_disc_full(sweep=360, w=1.7, t=3.0):
-    return _widen(spiral_disc(sweep, w=w, t=t), t)
+    return _widen(spiral_disc(sweep, w=w, t=t), t) - _litze_notch(t)
 
 def spacer_full(h=24, t=3.0, screw_d=2.2):
     """screw_d: 2,2 = Kernloch (Schraube endet hier), 2,9 = Durchgang (z. B. für den unteren Teil, wenn geteilt)."""
