@@ -128,7 +128,7 @@ GROOVE_W, GROOVE_D = 3.0, 2.5     # Außennut für Sensorlitzen, mittig bei 90°
 def cable_groove_cut(h, z=0):
     return Pos(0, RING_OUT - GROOVE_D + (GROOVE_D + 1)/2, z) * Box(GROOVE_W, GROOVE_D + 1, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
-def foot_ring(cable_slot=False, cable_groove=False, loose=False):
+def foot_ring(cable_slot=False, cable_groove=False, loose=False, t=None):
     """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring.
     cable_slot: Durchführung 4 breit × 3 hoch unten durch die Wand (bei 90°, Richtung XIAO) für das Kabel aus dem Stift."""
     f = ring(0, FOOT)
@@ -137,7 +137,7 @@ def foot_ring(cable_slot=False, cable_groove=False, loose=False):
     if cable_groove:
         f -= cable_groove_cut(FOOT)
     f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[0], 0.8)
-    for p in pin(FOOT, T + SOCK - 0.3, PIN_D_LOOSE if loose else PIN_D): f += p
+    for p in pin(FOOT, (t or T) + SOCK - 0.3, PIN_D_LOOSE if loose else PIN_D): f += p
     return f
 
 def spacer(h=H, loose=False, t=None):
@@ -235,6 +235,11 @@ PARTS = {
     'S24_Spirale_270_W1,6_T2,4':     lambda: spiral_disc(270, w=1.6, t=2.4),
     'S25_Zwischenring_H24_T2,4_locker': lambda: spacer(24, loose=True, t=2.4),
     'S26_Stufenstift_H24_T2,4':      lambda: stem_v4c(24, t=2.4),
+    # V4e: Yaw noch weicher (360°, Arm 1,7 × 3,0, Abstand 24)
+    'S27_Spirale_360_W1,7_T3':       lambda: spiral_disc(360, w=1.7, t=3.0),
+    'S28_Zwischenring_H24_T3_locker': lambda: spacer(24, loose=True, t=3.0),
+    'S29_Stufenstift_H24_T3':        lambda: stem_v4c(24, t=3.0),
+    'S30_Fussring_locker_T3':        lambda: foot_ring(loose=True, t=3.0),
 }
 
 def assembly_v4c(sweep=270, h=20):
