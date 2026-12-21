@@ -3,7 +3,9 @@
 Stapel (z ab Unterkante Fußring, Federteile aus gedruckte_Federn/spiralfeder.py):
   V4c (H20): Fußring 0-6 | untere Spirale 6-8   | Zwischenring 8-26   | obere Spirale 26-28   | Hülse | Knopf ab 34
   V4d (H24): Fußring 0-6 | untere Spirale 6-8,4 | Zwischenring 8,4-30 | obere Spirale 30-32,4 | Hülse | Knopf ab 38,4
-  Variante: G6D_VARIANT=V4c|V4d python oberteil.py ...  (z-Angaben unten für V4c)
+  V4e (H24, Standard): Fußring 0-6 | untere Spirale 6-9 | Zwischenring 9-30 (S33, hier geteilt) | obere Spirale 30-33
+             | Hülse 33-39 | Knopf ab 39; alles Ø72,4 mit 3 Schrauben M2,5, Kabelkanal 90° in der Wand
+  Variante: G6D_VARIANT=V4c|V4d|V4e python oberteil.py ...  (z-Angaben unten für V4c)
 Dieses Skript ersetzt den Zwischenring durch zwei Hälften mit einer Trägerscheibe dazwischen
 und baut das Knopf-Gerüst (MPU6050, Magnete, Befestigung für den eigentlichen Knauf).
 
@@ -26,8 +28,9 @@ from build123d import *
 
 # Stapel: Variante wählen mit Umgebungsvariable G6D_VARIANT=V4c (H20, Scheibe 2,0) oder V4d (H24, Scheibe 2,4)
 VARIANTS = {'V4c': dict(H=20.0, T=2.0, pin_d=3.0, hole_cl=0.15),
-            'V4d': dict(H=24.0, T=2.4, pin_d=2.7, hole_cl=0.40)}   # V4d: lockere Stifte Ø2,7 in Löchern Ø3,5
-VARIANT = os.environ.get('G6D_VARIANT', 'V4c')
+            'V4d': dict(H=24.0, T=2.4, pin_d=2.7, hole_cl=0.40),    # V4d: lockere Stifte Ø2,7 in Löchern Ø3,5
+            'V4e': dict(H=24.0, T=3.0, pin_d=2.7, hole_cl=0.40)}    # V4e: Ringe Ø72,4, Zwischenring = spacer_full() geteilt
+VARIANT = os.environ.get('G6D_VARIANT', 'V4e')
 _v = VARIANTS[VARIANT]
 FOOT, DISC_T, GAP = 6.0, _v['T'], 6.0
 Z_SPACER0 = FOOT + DISC_T                      # Oberkante untere Spirale
@@ -38,9 +41,9 @@ RING_IN, RING_OUT = 25.0, 29.5
 PIN_D, PIN_H, PIN_R, PIN_ANG = _v['pin_d'], 2.5, 27.25, (30, 150, 270)
 HOLE_CL, SOCK = _v['hole_cl'], 3.0
 # Trägerscheibe / Sensoren
-CARRIER_ID = 16.0                  # Stiel SW9 (R5,2) + Weg bei z 14 ca. 1 mm + Luft
+CARRIER_ID = 17.2 if VARIANT == 'V4e' else 16.0   # Stiel SW9 (R5,2) + Weg in der Sensorebene + 1 mm (V4e: R7,6+1)
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
-GY273_R = 15.0                     # Mitte Modul
+GY273_R = 15.5 if VARIANT == 'V4e' else 15.0     # Mitte Modul
 GY273_ANG = (90, 210, 330)
 GY273_HOLES = ((6.3, -4.0), (6.3, 4.0))     # (tangential, radial) relativ Modulmitte, aus STEP
 GY273_PADS_U = -7.95              # Lötaugen (5x 2,54) an der anderen kurzen Kante
@@ -52,7 +55,8 @@ BORE = 3.2
 GY521 = (21.2, 16.4)
 MPU_DEPTH = 4.0
 MAG_D, MAG_H, MAG_R = 4.0, 1.5, 20.0
-MAG_ZC = Z_KNOB + 9.0              # 9 mm über Knopfunterseite (V4c: z 43)
+Z_SENS = Z_CARRIER + CARRIER_T + 1.6 + 0.45  # Chipmitte
+MAG_ZC = Z_SENS + 25.5             # gedrückt (6 mm) noch 19,5 mm Abstand -> max. ca. 7,4 G (magnetsim.py)
 INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
 
 
@@ -92,7 +96,19 @@ def module_box(ang, sx, sy, h, z, du=0, dv=0):
     return local(du, dv, ang, z) * Rot(0, 0, ang - 90) * Box(sx, sy, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
 
+def _full_spacer_parts():
+    """V4e: S33 (spacer_full) bei der Sensorebene in zwei Teile schneiden, die Trägerscheibe ersetzt 2 mm dazwischen."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gedruckte_Federn'))
+    import spiralfeder as sf
+    full = Pos(0, 0, Z_SPACER0) * sf.spacer_full(_v['H'], _v['T'])
+    big = 200
+    lo = full & Pos(0, 0, Z_SPACER0) * Box(big, big, Z_CARRIER - Z_SPACER0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hi = full & Pos(0, 0, Z_CARRIER + CARRIER_T) * Box(big, big, big, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return sf, lo, hi
+
+
 def spacer_lower():
+    if VARIANT == 'V4e': return _full_spacer_parts()[1]
     h = Z_CARRIER - Z_SPACER0
     r = ring(Z_SPACER0, h)
     for x in pin_holes(Z_SPACER0, SOCK): r -= x
@@ -102,15 +118,24 @@ def spacer_lower():
 
 
 def carrier():
-    c = cyl(RING_OUT, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
-    for x in pin_holes(Z_CARRIER, CARRIER_T): c -= x
+    if VARIANT == 'V4e':
+        sf = _full_spacer_parts()[0]
+        c = cyl(sf.FULL_OD / 2, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
+        for a in sf.FULL_SCREW_ANG:                                 # Kernloch wie im Zwischenring, Schraube klemmt alles
+            c -= cyl(1.1, CARRIER_T, Z_CARRIER, *polar(sf.FULL_SCREW_R, a))
+        yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                      # Kabelkanal in der Wand + Zuführung von innen
+        c -= Pos(0, yc, Z_CARRIER) * Box(sf.CABLE_W, sf.CABLE_RAD, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        c -= Pos(0, (RING_IN - 1 + yc) / 2, Z_CARRIER + CARRIER_T - 1.2) * Box(sf.CABLE_W, yc - RING_IN + 1, 1.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    else:
+        c = cyl(RING_OUT, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
+        for x in pin_holes(Z_CARRIER, CARRIER_T): c -= x
     zt = Z_CARRIER + CARRIER_T
     for a in GY273_ANG:
         # Aussparung unter den Lötaugen (Lötstellen, Litzen)
         c -= module_box(a, 3.0, 13.0, CARRIER_T, Z_CARRIER, du=GY273_PADS_U)
         for u, v in GY273_HOLES:                                   # Zapfen durch die Modulbohrungen
             c += local(u, v, a, zt) * Cylinder(PEG_D / 2, GY273[2] + PEG_H - 1.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    c -= cable_groove(Z_CARRIER, CARRIER_T)
+    if VARIANT != 'V4e': c -= cable_groove(Z_CARRIER, CARRIER_T)
     return c
 
 
@@ -124,6 +149,7 @@ def cable_groove(z0, h):
 
 
 def spacer_upper():
+    if VARIANT == 'V4e': return _full_spacer_parts()[2]
     z0 = Z_CARRIER + CARRIER_T; h = Z_SPACER1 - z0
     r = ring(z0, h)
     for x in pin_holes(z0, SOCK): r -= x
