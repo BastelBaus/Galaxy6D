@@ -63,8 +63,10 @@ FOOT = 6.0                       # Fußring unter der unteren Spirale: Luft für
 HOLE_CL = 0.15                   # Spiel Stift/Loch
 SOCK = 3.0                       # Tiefe der Stiftlöcher unten im Zwischenring
 
-def pin(z0, h):
-    return [Pos(x, y, z0) * Cylinder(PIN_D/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) for x, y in pins_pos()]
+PIN_D_LOOSE = 2.7               # lockere Stifte: passen mit ~0,5 mm Spiel in die vorhandenen Löcher Ø3,3
+
+def pin(z0, h, d=PIN_D):
+    return [Pos(x, y, z0) * Cylinder(d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) for x, y in pins_pos()]
 
 def holes(z0, h, d=PIN_D+2*HOLE_CL):
     return [Pos(x, y, z0) * Cylinder(d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) for x, y in pins_pos()]
@@ -124,7 +126,7 @@ GROOVE_W, GROOVE_D = 3.0, 2.5     # Außennut für Sensorlitzen, mittig bei 90°
 def cable_groove_cut(h, z=0):
     return Pos(0, RING_OUT - GROOVE_D + (GROOVE_D + 1)/2, z) * Box(GROOVE_W, GROOVE_D + 1, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
-def foot_ring(cable_slot=False, cable_groove=False):
+def foot_ring(cable_slot=False, cable_groove=False, loose=False):
     """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring.
     cable_slot: Durchführung 4 breit × 3 hoch unten durch die Wand (bei 90°, Richtung XIAO) für das Kabel aus dem Stift."""
     f = ring(0, FOOT)
@@ -133,15 +135,16 @@ def foot_ring(cable_slot=False, cable_groove=False):
     if cable_groove:
         f -= cable_groove_cut(FOOT)
     f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[0], 0.8)
-    for p in pin(FOOT, T + SOCK - 0.3): f += p
+    for p in pin(FOOT, T + SOCK - 0.3, PIN_D_LOOSE if loose else PIN_D): f += p
     return f
 
-def spacer(h=H):
-    """Zwischenring zwischen den Scheiben (Höhe h - T). Unten Löcher, oben Stifte für die obere Scheibe."""
+def spacer(h=H, loose=False):
+    """Zwischenring zwischen den Scheiben (Höhe h - T). Unten Löcher, oben Stifte für die obere Scheibe.
+    loose: dünnere Stifte und weitere Löcher, Teile lassen sich von Hand trennen."""
     hs = h - T
     r = ring(0, hs)
-    for x in holes(0, SOCK): r -= x
-    for p in pin(hs, PIN_H): r += p
+    for x in holes(0, SOCK, PIN_D + 2*HOLE_CL + (0.2 if loose else 0)): r -= x
+    for p in pin(hs, PIN_H, PIN_D_LOOSE if loose else PIN_D): r += p
     return r
 
 def stem(h=H):
@@ -223,6 +226,8 @@ PARTS = {
     'S19_Fussring_Kabel':            lambda: foot_ring(True),
     'S20_Fussring_Kabel_Nut':        lambda: foot_ring(True, True),
     'S21_Spirale_270_Nut':           lambda: spiral_disc(270, True),
+    'S22_Fussring_locker':           lambda: foot_ring(loose=True),
+    'S23_Zwischenring_H20_locker':   lambda: spacer(20, loose=True),
 }
 
 def assembly_v4c(sweep=270, h=20):
