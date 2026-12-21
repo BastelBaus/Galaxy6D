@@ -145,6 +145,22 @@ def stem_step(h=H):
     s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
     return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
 
+HEX_V4C = 6.9                    # V4c: Stift minimal dünner (Loch SW7,1 -> 0,2 mm Spiel), geht leichter rein
+GAP_V4C = 6.0                    # V4c: Knopf sitzt höher, Luft über der oberen Scheibe 6 statt 4 mm
+
+def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C):
+    """V4c Stufenstift: wie stem_step, aber SW6,9 und so lang, dass der Knopf gap über der oberen Scheibe sitzt."""
+    top = h + T + gap + 6.0
+    s = hex_prism(af, top)
+    s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
+    return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+
+def sleeve_v4c(gap=GAP_V4C):
+    """V4c Distanzhülse: lose auf dem Stift zwischen oberer Nabe und Knopf (Bohrung rund Ø8,6, SW6,9-Ecken 7,97)."""
+    s = Cylinder(5.75, gap, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    s -= Cylinder(4.3, gap, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return chamfer(s.edges(), 0.3)
+
 def knob_step():
     """V4b Knopf: Zapfen Ø11,5 ragt STOP_GAP nach unten und liegt auf der oberen Nabe,
     so bleibt die Luft zum Ring (Überlastanschlag). SW6-Loch STOP_GAP+6 tief."""
@@ -182,7 +198,16 @@ PARTS = {
     'S11_Spirale_300':               lambda: spiral_disc(300),
     'S12_Stufenstift_H20':           lambda: stem_step(20),
     'S13_Stufenstift_H24':           lambda: stem_step(24),
+    # V4c: Knopf höher, Stift dünner, Distanzhülse
+    'S15_Stufenstift_H20_V4c':       lambda: stem_v4c(20),
+    'S16_Distanzhuelse_6':           sleeve_v4c,
 }
+
+def assembly_v4c(sweep=270, h=20):
+    z0 = FOOT
+    return [foot_ring(), Pos(0, 0, z0)*spiral_disc(sweep), Pos(0, 0, z0+T)*spacer(h),
+            Pos(0, 0, z0+h)*spiral_disc(sweep), Pos(0, 0, z0)*stem_v4c(h),
+            Pos(0, 0, z0+h+T)*sleeve_v4c(), Pos(0, 0, z0+h+T+GAP_V4C)*knob()]
 
 def assembly(sweep=270, h=H):
     """V4b steckbar."""
