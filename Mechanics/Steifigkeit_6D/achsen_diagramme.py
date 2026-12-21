@@ -11,14 +11,21 @@ def K(sweep, w, t, H):
     ref = (0, 0, H + 10)
     return (spiral_plate(6, 25, 3, sweep, w, t, 0, 30, ref) + spiral_plate(6, 25, 3, sweep, w, t, H, 30, ref)) * SCALE
 
-V = [('jetzt: 270°, Arm 2,0×2,0, Abstand 20', K(270, 2.0, 2.0, 20), '#c62828'),
-     ('V4d: 270°, Arm 1,6×2,4, Abstand 24', K(270, 1.6, 2.4, 24), '#1565c0'),
-     ('V4e: 360°, Arm 1,7×3,0, Abstand 24', K(360, 1.7, 3.0, 24), '#2e7d32')]
+def Kup(sweep, w, t, H):
+    # Ziehen (+Z): der Stift steckt in der unteren Nabe nur lose (so tief wie die Scheibe dick ist) -> nur die obere Feder trägt
+    return spiral_plate(6, 25, 3, sweep, w, t, H, 30, (0, 0, H + 10)) * SCALE
+
+P = [('jetzt: 270°, Arm 2,0×2,0, Abstand 20', (270, 2.0, 2.0, 20), '#c62828'),
+     ('V4d: 270°, Arm 1,6×2,4, Abstand 24', (270, 1.6, 2.4, 24), '#1565c0'),
+     ('V4e: 360°, Arm 1,7×3,0, Abstand 24', (360, 1.7, 3.0, 24), '#2e7d32')]
+V = [(lab, K(*p), c) for lab, p, c in P]
+KZUP = {lab: 1 / np.linalg.inv(Kup(*p))[2, 2] for lab, p, c in P}
+PULL_OUT = {lab: p[2] for lab, p, c in P}  # Stift verlässt die untere Nabe nach Scheibendicke
 GAP = 6.0                                # Luft Knopf über oberer Scheibe
 TILT_STOP = math.degrees(math.atan(GAP / 25.0))
 axes = [('X', 'mm', None, 'kein fester Anschlag\n(Spiralarme berühren sich\nerst bei ca. 6 mm)'),
         ('Y', 'mm', None, 'wie X'),
-        ('Z', 'mm', GAP, f'Drücken: Knopf setzt nach {GAP:.0f} mm\nauf der oberen Scheibe auf\nZiehen: kein Anschlag'),
+        ('Z', 'mm', GAP, f'Drücken (links): beide Federn, Knopf setzt\nnach {GAP:.0f} mm auf der oberen Scheibe auf\nZiehen (rechts): nur obere Feder;\n● Stift verlässt die untere Nabe\n(nach Scheibendicke, 2–3 mm)'),
         ('Roll', '°', TILT_STOP, f'Knopfrand (R25) setzt nach\nca. {TILT_STOP:.0f}° auf der oberen Scheibe auf'),
         ('Pitch', '°', TILT_STOP, 'wie Roll'),
         ('Yaw', '°', None, 'kein Anschlag')]
@@ -29,6 +36,8 @@ for i, (ax, (name, unit, stop, note)) in enumerate(zip(axs.flat, axes)):
         C = np.linalg.inv(Kt); k = 1 / C[i, i]
         x = np.linspace(-xmax, xmax, 200)
         y = k * x if unit == 'mm' else k * np.radians(x)
+        if name == 'Z':
+            y = np.where(x > 0, KZUP[lab] * x, y)
         if stop is not None:
             lim = stop
             if name == 'Z':      # Anschlag nur beim Drücken (negativ)
@@ -42,7 +51,9 @@ for i, (ax, (name, unit, stop, note)) in enumerate(zip(axs.flat, axes)):
         else:
             ax.plot(x, y, color=c, lw=2, label=lab)
         kk = k if unit == 'mm' else k * math.pi / 180
-        ax.text(0.02, 0.97 - 0.09*V.index((lab, Kt, c)), f'{kk:.2f} N/mm' if unit == 'mm' else f'{kk:.1f} Nmm/°', transform=ax.transAxes, color=c, va='top', fontsize=9)
+        if name == 'Z':
+            po = PULL_OUT[lab]; ax.plot([po], [KZUP[lab]*po], 'o', color=c, ms=6)
+        ax.text(0.02, 0.97 - 0.09*V.index((lab, Kt, c)), (f'{kk:.2f} / {KZUP[lab]:.2f} N/mm' if name == 'Z' else f'{kk:.2f} N/mm') if unit == 'mm' else f'{kk:.1f} Nmm/°', transform=ax.transAxes, color=c, va='top', fontsize=9)
     if stop is not None:
         for s in ([-stop] if name == 'Z' else [-stop, stop]):
             ax.axvline(s, color='k', lw=1, ls='--')
