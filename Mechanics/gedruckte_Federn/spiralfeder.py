@@ -163,7 +163,7 @@ def stem_step(h=H):
     s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
     return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
 
-HEX_V4C = 6.9                    # V4c: Stift minimal dünner (Loch SW7,1 -> 0,2 mm Spiel), geht leichter rein
+HEX_V4C = 7.0                    # SW7 wie V4b (SW6,9 hatte in Yaw spürbares Spiel)
 GAP_V4C = 6.0                    # V4c: Knopf sitzt höher, Luft über der oberen Scheibe 6 statt 4 mm
 
 def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C, bore=0.0, t=None):
