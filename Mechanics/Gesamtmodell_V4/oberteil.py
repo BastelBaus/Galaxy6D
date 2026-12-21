@@ -104,6 +104,8 @@ def _full_spacer_parts():
     big = 200
     lo = full & Pos(0, 0, Z_SPACER0) * Box(big, big, Z_CARRIER - Z_SPACER0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     hi = full & Pos(0, 0, Z_CARRIER + CARRIER_T) * Box(big, big, big, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for a in sf.FULL_SCREW_ANG:      # Durchgang im unteren Teil, Gewinde nur oben -> Schraube zieht die Fugen zu (M2,5 x 55)
+        lo -= cyl(sf.FULL_SCREW_D / 2, Z_CARRIER - Z_SPACER0, Z_SPACER0, *polar(sf.FULL_SCREW_R, a))
     return sf, lo, hi
 
 
@@ -121,8 +123,8 @@ def carrier():
     if VARIANT == 'V4e':
         sf = _full_spacer_parts()[0]
         c = cyl(sf.FULL_OD / 2, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
-        for a in sf.FULL_SCREW_ANG:                                 # Kernloch wie im Zwischenring, Schraube klemmt alles
-            c -= cyl(1.1, CARRIER_T, Z_CARRIER, *polar(sf.FULL_SCREW_R, a))
+        for a in sf.FULL_SCREW_ANG:                                 # Durchgang, Gewinde erst im oberen Ringteil
+            c -= cyl(sf.FULL_SCREW_D / 2, CARRIER_T, Z_CARRIER, *polar(sf.FULL_SCREW_R, a))
         yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                      # Kabelkanal in der Wand + Zuführung von innen
         c -= Pos(0, yc, Z_CARRIER) * Box(sf.CABLE_W, sf.CABLE_RAD, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
         c -= Pos(0, (RING_IN - 1 + yc) / 2, Z_CARRIER + CARRIER_T - 1.2) * Box(sf.CABLE_W, yc - RING_IN + 1, 1.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
