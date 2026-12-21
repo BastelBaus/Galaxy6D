@@ -19,5 +19,5 @@ Außendurchmesser 72,4 statt 66: der Rand muss die Schrauben aufnehmen (Randbedi
 
 Steht direkt auf dem Unterteil (z 31,5): Fußring S31 (6 mm, unten Nut für die Antennenspitze bei 170°–250°),
 Spirale S32 (360°, Arm 1,7 × 3,0), Zwischenring S33 (H24, innen Ø50, Kernlöcher Ø2,2 für die Schrauben),
-Spirale S32, Stift S29 (SW7/SW9, T3), Hülse 6 mm, Knopf Ø50. Kein Kabelkanal mehr: Sensorlitzen (Ø2,8) laufen innen senkrecht durch die Spiral-Lücke, frei bei 128°/R22,5 (Abstand XIAO 1,95, Fußring 1,1, Spirale 0,95 mm).
+Spirale S32, Stift S29 (SW7/SW9, T3), Hülse 6 mm, Knopf Ø50. Kein Kabelkanal mehr: Sensorlitzen (Ø2,8) laufen innen senkrecht durch die Spiral-Lücke, bei 125°/R24,3 durch eine Aussparung (R20,9–26,2, 3,4 breit) in Fußring, Spiralscheiben und Zwischenring.
 Schrauben 3 × M2,5 × 55 von unten bis in den Zwischenring. Gesamthöhe ca. 84,5 mm.
