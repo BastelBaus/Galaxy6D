@@ -50,8 +50,8 @@ HOLE_CL, SOCK = _v['hole_cl'], 3.0
 CARRIER_ID = 17.2 if VARIANT == 'V4e' else 16.0   # Stiel SW9 (R5,2) + Weg in der Sensorebene + 1 mm (V4e: R7,6+1)
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
 GY273_R = 20.8 if VARIANT == 'V4e' else 15.0     # Mitte Modul (V4e: Ecken R29,0 in Einzeltaschen der Ringwand)
-# V4e: Sensoren mittig zwischen den symmetrischen Schrauben (105/225/345, Vorschlag an Mechanik)
-GY273_ANG = (45, 165, 285) if VARIANT == 'V4e' else (90, 210, 330)
+# V4e: Sensoren mittig zwischen den Schrauben (30/150/270, Schraube 270 = vorne, USB-C hinten 90)
+GY273_ANG = (90, 210, 330)
 GY273_HOLES = ((6.3, -4.0), (6.3, 4.0))     # (tangential, radial) relativ Modulmitte, aus STEP
 GY273_PADS_U = -7.95              # Lötaugen (5x 2,54) an der anderen kurzen Kante
 PEG_D, PEG_H = 3.2, 2.0
@@ -65,7 +65,7 @@ MAG_D, MAG_H = 4.0, 1.5
 MAG_R = 22.0 if VARIANT == 'V4e' else 20.0
 Z_SENS = Z_CARRIER + CARRIER_T + 1.6 + 0.45  # Chipmitte
 MAG_ZC = Z_SENS + (27.0 if VARIANT == 'V4e' else 25.5)   # gedrückt (6 mm) noch >= 19,5 mm Abstand -> max. ca. 7 G (magnetsim.py)
-INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, ((105, 225, 345) if VARIANT == 'V4e' else (30, 150, 270))
+INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
 
 
 def cyl(r, h, z=0, x=0, y=0):
