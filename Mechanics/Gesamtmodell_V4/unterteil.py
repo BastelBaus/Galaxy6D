@@ -19,8 +19,13 @@ FLOOR_H = 2.0
 XIAO = (21.0, 17.8, 4.5)              # XIAO ESP32S3 mit Bauteilen (Platine 21×17,8)
 XIAO_GAP = 0.5
 SCREW_R = ID/2 + WALL/2               # 33,2
-SCREW_ANG = (30, 150, 270)            # USB-C liegt bei 90°
+SCREW_ANG = (0, 120, 210)             # USB-C bei 90°, Antenne 232°-308° bleiben frei
 CLR_D, HEAD_D, HEAD_H = 2.9, 5.0, 1.4
+ANT_L, ANT_H, ANT_T = 40.5, 20.3, 0.2   # Folienantenne XIAO, Anschluss in der Mitte
+ANT_R = ID/2 + 0.35                     # liegt in einer Nut in der Innenwand
+ANT_MID = 270.0                         # gegenüber USB-C, längs zum Akku -> 17 mm Abstand zum Akku
+ANT_SPAN = math.degrees(ANT_L/ANT_R)    # ca. 76°
+ANT_Z = 2.0 + 12.0 + 2.0                # steht auf der Haltekante (z 16), oben 36,3 -> ragt 4,8 mm ins Oberteil
 
 Z_BLOCK = LID_H
 Z_LIP = Z_BLOCK + BLOCK_H             # 14
@@ -53,7 +58,22 @@ def housing_lower():
     g -= box(12, 2*WALL+2, 6.5, 0, ID/2 + WALL/2, Z_XIAO + 0.5)
     for x, y in screw_xy():
         g -= cyl(CLR_D/2, h, LID_H, x, y)
+    a0, a1 = ANT_MID - ANT_SPAN/2 - 2, ANT_MID + ANT_SPAN/2 + 2
+    g -= sector(ID/2 - 0.5, ID/2 + 0.7, Z_TOP - ANT_Z, ANT_Z, a0, a1)     # Nut für die Antenne, oben offen
+    g -= sector(ID/2 - 1.5, ID/2 + 0.7, FLOOR_H, Z_FLOOR, a0, a1)         # Zwischenboden an der Antenne frei
     return g
+
+def sector(r_in, r_out, h, z, a0, a1):
+    """Ringsektor von a0 bis a1 (Grad)."""
+    pts = [(r_out*math.cos(math.radians(a0 + (a1-a0)*k/40)), r_out*math.sin(math.radians(a0 + (a1-a0)*k/40))) for k in range(41)]
+    pts += [(r_in*math.cos(math.radians(a1 - (a1-a0)*k/40)), r_in*math.sin(math.radians(a1 - (a1-a0)*k/40))) for k in range(41)]
+    with BuildSketch() as sk:
+        Polygon(*pts, align=None)
+    return Pos(0, 0, z) * extrude(sk.sketch, h)
+
+def antenna():
+    a0, a1 = ANT_MID - ANT_SPAN/2, ANT_MID + ANT_SPAN/2
+    return sector(ANT_R - ANT_T/2, ANT_R + ANT_T/2, ANT_H, ANT_Z, a0, a1)
 
 def block(): return cyl(BLOCK_D/2, BLOCK_H, Z_BLOCK)
 def battery(): return box(*BAT, 0, 0, Z_BAT)
@@ -73,7 +93,7 @@ def screws(L=40.0):
 
 def parts():
     p = {'U1_Deckel': lid(), 'U2_Eisenklotz_D60x12': block(), 'U3_Akku_HJ802540_Bauraum': battery(),
-         'U4_Unterteil': housing_lower(), 'U5_XIAO_ESP32S3': xiao()}
+         'U4_Unterteil': housing_lower(), 'U5_XIAO_ESP32S3': xiao(), 'U7_Antenne_40,5x20,3': antenna()}
     for i, s in enumerate(screws()): p[f'U6_Schraube_M2,5x40_{i+1}'] = s
     return p
 
