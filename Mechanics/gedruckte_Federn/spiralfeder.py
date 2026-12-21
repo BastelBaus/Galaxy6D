@@ -254,6 +254,47 @@ def assembly(sweep=270, h=H):
     return [foot_ring(), Pos(0, 0, z0)*spiral_disc(sweep), Pos(0, 0, z0+T)*spacer(h),
             Pos(0, 0, z0+h)*spiral_disc(sweep), Pos(0, 0, z0)*stem_step(h), Pos(0, 0, z0+h+T+STOP_GAP)*knob()]
 
+# ---- V4e voll: Außenringe bündig mit dem Unterteil (Gesamtmodell_V4/unterteil.py) ----
+FULL_OD = 72.4                      # wie Unterteil
+FULL_SCREW_R, FULL_SCREW_ANG, FULL_SCREW_D = 33.2, (0, 120, 210), 2.9
+ANT_A0, ANT_A1, ANT_R0, ANT_R1, ANT_TOP = 230.0, 310.0, 29.7, 30.9, 36.3 - 31.5   # Antenne ragt 4,8 mm ins Oberteil
+CABLE_ANG, CABLE_W, CABLE_RAD = 90.0, 3.0, 2.5                     # Kabelkanal für Sensorlitzen, jetzt innen in der Wand
+
+def _widen(p, h, screw_d=FULL_SCREW_D):
+    """Außenring von RING_OUT auf FULL_OD verbreitern, Schraubenlöcher durch, Kabelkanal bei 90° in der Wand."""
+    p += Cylinder(FULL_OD/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) - Cylinder(RING_OUT - 0.5, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for a in FULL_SCREW_ANG:
+        p -= Pos(FULL_SCREW_R*math.cos(math.radians(a)), FULL_SCREW_R*math.sin(math.radians(a)), 0) * Cylinder(screw_d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    p -= Pos(0, RING_OUT + 0.3 + CABLE_RAD/2, 0) * Box(CABLE_W, CABLE_RAD, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return p
+
+def _ant_groove(h):
+    pts = [(ANT_R1*math.cos(math.radians(ANT_A0 + (ANT_A1-ANT_A0)*k/40)), ANT_R1*math.sin(math.radians(ANT_A0 + (ANT_A1-ANT_A0)*k/40))) for k in range(41)]
+    pts += [(ANT_R0*math.cos(math.radians(ANT_A1 - (ANT_A1-ANT_A0)*k/40)), ANT_R0*math.sin(math.radians(ANT_A1 - (ANT_A1-ANT_A0)*k/40))) for k in range(41)]
+    with BuildSketch() as sk:
+        Polygon(*pts, align=None)
+    return extrude(sk.sketch, h)
+
+def foot_ring_full(t=3.0):
+    """Fußring Ø72,4, steht auf dem Unterteil. Unten Nut für das obere Ende der Folienantenne."""
+    f = ring(0, FOOT)
+    f = _widen(f, FOOT)
+    f -= _ant_groove(ANT_TOP + 0.5)
+    for p in pin(FOOT, t + SOCK - 0.3, PIN_D_LOOSE): f += p
+    return f
+
+def spiral_disc_full(sweep=360, w=1.7, t=3.0):
+    return _widen(spiral_disc(sweep, w=w, t=t), t)
+
+def spacer_full(h=24, t=3.0):
+    return _widen(spacer(h, loose=True, t=t), h - t, 2.2)   # Kernloch: M2,5×50 von unten schraubt sich hier ein
+
+PARTS.update({
+    'S31_Fussring_D72': lambda: foot_ring_full(),
+    'S32_Spirale_360_W1,7_T3_D72': lambda: spiral_disc_full(),
+    'S33_Zwischenring_H24_T3_D72': lambda: spacer_full(),
+})
+
 if __name__ == '__main__':
     import os
     out = sys.argv[1] if len(sys.argv) > 1 else '.'

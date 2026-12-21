@@ -83,7 +83,7 @@ def xiao():
     b += box(9, 7.5, 3.2, 0, y + XIAO[1]/2 - 7.5/2 + 1.2, Z_XIAO + 1.4)   # USB-C-Buchse
     b += box(14, 10, 2.0, 0, y - 2.5, Z_XIAO + 1.4)                        # Abschirmblech
     return b
-def screws(L=40.0):
+def screws(L=50.0):
     out = []
     for x, y in screw_xy():
         s = Pos(x, y, 0) * Cone(HEAD_D/2 - 0.1, 1.2, HEAD_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -94,7 +94,7 @@ def screws(L=40.0):
 def parts():
     p = {'U1_Deckel': lid(), 'U2_Eisenklotz_D60x12': block(), 'U3_Akku_HJ802540_Bauraum': battery(),
          'U4_Unterteil': housing_lower(), 'U5_XIAO_ESP32S3': xiao(), 'U7_Antenne_40,5x20,3': antenna()}
-    for i, s in enumerate(screws()): p[f'U6_Schraube_M2,5x40_{i+1}'] = s
+    for i, s in enumerate(screws()): p[f'U6_Schraube_M2,5x50_{i+1}'] = s
     return p
 
 if __name__ == '__main__':
