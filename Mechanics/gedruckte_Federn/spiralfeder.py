@@ -201,6 +201,7 @@ PARTS = {
     # V4c: Knopf höher, Stift dünner, Distanzhülse
     'S15_Stufenstift_H20_V4c':       lambda: stem_v4c(20),
     'S16_Distanzhuelse_6':           sleeve_v4c,
+    'S17_Distanzhuelse_8':           lambda: sleeve_v4c(8.0),
 }
 
 def assembly_v4c(sweep=270, h=20):
