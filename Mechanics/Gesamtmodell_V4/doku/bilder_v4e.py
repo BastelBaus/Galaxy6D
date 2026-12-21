@@ -19,8 +19,10 @@ O=[('Fußring',G(NOTCH(sf.foot_ring_full(),-1,20)),'#bdbdbd'),('untere Spirale',
    ('obere Spirale',G(NOTCH(Pos(0,0,30)*sf.spiral_disc_full(),29,5)),'#ff9800'),('Stift',G(Pos(0,0,6)*sf.stem_v4c(24,bore=3.2,t=3.0)),'#555555'),
    ('Hülse',G(Pos(0,0,33)*sf.sleeve_v4c()),'#777777'),('Knopf-Gerüst',G(ob.knob_frame()),'#90caf9')]
 S=[('GY-273',G(ob.gy273(a)),'#283593') for a in ob.GY273_ANG]+[('GY-521',G(ob.gy521()),'#6a1b9a')]+[('Magnet',G(m),'#c62828') for m in ob.magnets()]
+PUCK='/mnt/project-files/mechanik/knauf/puck/P1_Puck_Lage.step'
+PK=[('Puck',G(import_step(PUCK)),'#b39ddb')] if os.path.exists(PUCK) else []
 K=[('Litzen Sensorplatine',G(ob.cable_bundle()),'#e91e63')]
-ALL=U+SC+O+S+K
+ALL=U+SC+O+S+K+PK
 # Kollisionen
 bad=[]
 for i in range(len(ALL)):
@@ -52,10 +54,10 @@ def stamp(fig,title,sub=''):
     fig.text(.98,.008,'Galaxy6D V4e – Stand 21.12.2026, Branch claude/project-thread-ocnp6b',ha='right',fontsize=7,color='#888')
 A4=(11.69,8.27)
 # ---- Seite: Gesamtschnitte
-def sect(ax,deg,title,parts=U+SC+O+S+K,scr=True):
+def sect(ax,deg,title,parts=U+SC+O+S+K+PK,scr=True):
     pl,pr=vplane(deg)
     for n,s,c in parts: fill(ax,s,c,pl,pr)
-    ax.set_aspect('equal'); ax.set_xlim(-39,39); ax.set_ylim(-6,Z0+55); ax.grid(alpha=.2); ax.set_title(title,fontsize=10)
+    ax.set_aspect('equal'); ax.set_xlim(-39,39); ax.set_ylim(-6,Z0+60); ax.grid(alpha=.2); ax.set_title(title,fontsize=10)
     ax.axhline(Z0,color='#888',ls=':',lw=.8); ax.text(38,Z0+.6,'Trennung Unter-/Oberteil z 31,5',ha='right',fontsize=6.5,color='#666')
     side_labels(ax,deg)
     for a in SCR:
@@ -133,7 +135,7 @@ plt.tight_layout(rect=(0,0.01,1,.93)); page(fig,'p4')
 fig,ax=plt.subplots(figsize=(8.27,11.69))
 layers=[('Deckel',[U[0]]),('Eisenklotz Ø60×12',[U[1]]),('Akku',[U[2]]),('Unterteil + XIAO + Antenne',[U[3],U[4],U[5]]),
  ('Fußring',[O[0]]),('untere Spirale',[O[1]]),('Zwischenring unten',[O[2]]),('Sensorplatine + 3× GY-273',[O[3]]+S[:3]),('Zwischenring oben',[O[4]]),
- ('obere Spirale',[O[5]]),('Stift + Hülse',[O[6],O[7]]),('Knopf-Gerüst + MPU + Magnete',[O[8],S[3]]+S[4:])]
+ ('obere Spirale',[O[5]]),('Stift + Hülse',[O[6],O[7]]),('Knopf-Gerüst + MPU + Magnete',[O[8],S[3]]+S[4:])]+([('Puck (Knauf)',PK)] if PK else [])
 pl,pr=vplane(90); top=-1e9; gap=5
 for name,ps in layers:
     zmin=min(p[1].bounding_box().min.Z for p in ps); zmax=max(p[1].bounding_box().max.Z for p in ps)
@@ -146,8 +148,10 @@ ax.text(-37,-3,'← VORNE',fontsize=9,weight='bold'); ax.text(37,-3,'HINTEN →'
 stamp(fig,'5  Stapel (Explosion)','Schnitt vorne/hinten, Ebenen mit je 5 mm Abstand auseinandergezogen. z = Höhe im montierten Zustand ab Unterkante Deckel.')
 plt.tight_layout(rect=(0,0.01,1,.94)); page(fig,'p5')
 # ---- Seite: Ebenen-Draufsichten
-fig,axs=plt.subplots(3,4,figsize=A4)
+fig,axs=plt.subplots(3,5,figsize=(11.69,9.5))
+for _a in axs.flat: _a.axis('off')
 for ax_,(name,ps) in zip(axs.flat,layers):
+    ax_.axis('on')
     zmin=min(p[1].bounding_box().min.Z for p in ps); zmax=max(p[1].bounding_box().max.Z for p in ps)
     for n,s,c in ps:
         bb=s.bounding_box(); z=(bb.min.Z+bb.max.Z)/2 if n not in ('Unterteil','XIAO','Antenne') else ut.Z_XIAO+1.5

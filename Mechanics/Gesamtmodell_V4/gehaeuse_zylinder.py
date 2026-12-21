@@ -46,6 +46,7 @@ DZ = Z_SPR0 - 6.0                            # oberteil.py-Koordinaten (Stapel) 
 Z_SPR1_TOP = DZ + 33.0
 Z_TOP = Z_SPR1_TOP + COLLAR_T
 USB_W, USB_H = 11.0, 6.0
+PUCK_STEP = '/mnt/project-files/mechanik/knauf/puck/P1_Puck_Lage.step'
 
 
 def cyl(r, h, z=0, x=0, y=0): return Pos(x, y, z) * Cylinder(r, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -177,6 +178,7 @@ def parts():
          'Z15_Knopf_Geruest': knob(), 'Z16_GY521': mpu(), 'Z17_Litzen': bundle()}
     for i, s in enumerate(sensors()): p[f'Z18_GY273_{i+1}'] = s
     for i, m in enumerate(magnets()): p[f'Z19_Magnet_{i+1}'] = m
+    if os.path.exists(PUCK_STEP): p['Z20_Puck'] = G(import_step(PUCK_STEP))   # Knauf aus dem Knauf-Thread (Stapelkoordinaten)
     return p
 
 
