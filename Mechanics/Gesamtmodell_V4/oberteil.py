@@ -117,6 +117,7 @@ def _full_spacer_parts():
     yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                          # Zuführung Platinenrand -> Kabelkanal bei 90°
     lo -= Pos(0, (PCB_SEAT - 0.5 + yc + sf.CABLE_RAD / 2) / 2, Z_CARRIER) * \
         Box(sf.CABLE_W, yc + sf.CABLE_RAD / 2 - PCB_SEAT + 0.5, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hi += Pos(0, yc, Z_SPLIT) * Box(sf.CABLE_W + 0.02, sf.CABLE_RAD + 0.02, Z_SPACER1 - Z_SPLIT, align=(Align.CENTER, Align.CENTER, Align.MIN))  # Kanal oberhalb der Platine nicht nötig
     hi -= cyl(POCKET_R, POCKET_H, Z_SPLIT)                          # Tasche für Modulecken und Bauteile
     return sf, lo, hi
 
