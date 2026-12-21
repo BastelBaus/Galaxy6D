@@ -54,7 +54,7 @@ for i, (ax, (name, unit, stop, note)) in enumerate(zip(axs.flat, axes)):
     ax.grid(alpha=.3)
     if name in ('Z', 'Roll', 'Pitch'):
         lo, hi = ax.get_ylim(); ax.set_ylim(lo, hi)
-axs[0, 0].legend(loc='upper left', bbox_to_anchor=(0, 0.82), fontsize=8.5, frameon=False)
+axs[0, 0].legend(loc='upper left', bbox_to_anchor=(0, 0.72), fontsize=8.5, frameon=False)
 fig.suptitle('Galaxy6D Doppel-Spiralfeder: gerechnete Kennlinien (Balkenmodell, PLA E = 3,5 GPa, linear). '
              'Gedruckte Teile können ±30 % abweichen. Gestrichelt: Anschlag.', fontsize=11)
 plt.tight_layout(rect=(0, 0, 1, 0.95))
