@@ -53,7 +53,8 @@ def housing_lower():
     g -= cyl(LIP_ID/2, LIP_H, Z_LIP)                         # Öffnung Haltekante (Akku passt durch, Diagonale 52,3)
     g -= cyl(ID/2, Z_FLOOR - Z_LIP - LIP_H, Z_LIP + LIP_H)   # Akkuraum über der Kante
     g -= cyl(ID/2, Z_TOP - Z_XIAO, Z_XIAO)                   # Raum für XIAO und Kabel unter der Platine
-    g -= box(6, 12, FLOOR_H, -16, 0, Z_FLOOR)                # Kabeldurchführung Akku -> XIAO
+    g += battery_frame()                                     # Akkukasten hängt unter dem Zwischenboden (ein Druckteil)
+    g -= Rot(0, 0, BAT_ANG) * box(4, 8, FLOOR_H, -BAT[0]/2 + 3, 0, Z_FLOOR)   # Kabeldurchführung Akku -> XIAO, innerhalb des Kastens
     # USB-C-Ausschnitt in der Wand bei +Y (XIAO-Rand bei y = ID/2 - 1)
     g -= box(12, 2*WALL+2, 6.5, 0, ID/2 + WALL/2, Z_XIAO + 0.5)
     for x, y in screw_xy():
@@ -77,6 +78,11 @@ def antenna():
 
 def block(): return cyl(BLOCK_D/2, BLOCK_H, Z_BLOCK)
 BAT_ANG = 120.0                       # Akku-Längsachse quer zur Antenne (Antennenmitte 210°)
+FRAME_WALL, FRAME_CL, FRAME_Z0 = 1.2, 0.3, Z_LIP + LIP_H   # Akkukasten: Wand, Luft, Unterkante (z 16, über dem Klotz)
+def battery_frame():
+    a, b = BAT[0] + 2*FRAME_CL, BAT[1] + 2*FRAME_CL
+    h = Z_FLOOR - FRAME_Z0
+    return Rot(0, 0, BAT_ANG) * (box(a + 2*FRAME_WALL, b + 2*FRAME_WALL, h, 0, 0, FRAME_Z0) - box(a, b, h, 0, 0, FRAME_Z0))
 def battery(): return Rot(0, 0, BAT_ANG) * box(*BAT, 0, 0, Z_BAT)
 def xiao():
     y = 28.0 - XIAO[1]/2               # Ecken innerhalb der runden Wand, USB-C ragt 1,2 mm vor
