@@ -10,6 +10,7 @@ Dieses Skript ersetzt den Zwischenring durch zwei Hälften mit einer Trägersche
 und baut das Knopf-Gerüst (MPU6050, Magnete, Befestigung für den eigentlichen Knauf).
 
   O1_Zwischenring_unten      z  8,0-13,5  unten Löcher für die Fußring-Stifte, oben Stifte durch die Trägerscheibe
+  (V4e: O2 ist die Sensorplatine Ø58/Ø17,2 x 1,6 in einer Stufe des unteren Rings, Module auf R18, Tasche R27 im oberen Ring)
   O2_Traegerscheibe          z 13,5-15,5  Ø59/Ø16, 3 Aufnahmen für GY-273 (tangential, Mitte R15) mit Zapfen;
                                           Litzen laufen in einer Außennut (90°) über Ring, Spirale und Fußring nach unten
   O3_Zwischenring_oben       z 15,5-26,0  unten Löcher, oben Stifte für die obere Spirale (wie spacer())
@@ -35,7 +36,12 @@ _v = VARIANTS[VARIANT]
 FOOT, DISC_T, GAP = 6.0, _v['T'], 6.0
 Z_SPACER0 = FOOT + DISC_T                      # Oberkante untere Spirale
 Z_SPACER1 = FOOT + _v['H']                     # Unterkante obere Spirale
-Z_CARRIER, CARRIER_T = Z_SPACER0 + 5.5, 2.0    # Sensorebene 5,5 mm über der unteren Spirale (Stiel bewegt sich dort am wenigsten)
+Z_SPLIT = Z_SPACER0 + 5.5                     # Teilung des Zwischenrings, 5,5 mm über der unteren Spirale (Stiel bewegt sich dort am wenigsten)
+if VARIANT == 'V4e':                            # Sensorplatine 1,6 in einer Stufe des unteren Rings, außen nur Kunststoff
+    CARRIER_T = 1.6; Z_CARRIER = Z_SPLIT - CARRIER_T
+    PCB_OD, PCB_SEAT, POCKET_R, POCKET_H = 58.0, 29.2, 27.0, 3.0
+else:                                           # gedruckte Trägerscheibe 2 mm zwischen den Ringhälften
+    CARRIER_T = 2.0; Z_CARRIER = Z_SPLIT
 Z_KNOB = Z_SPACER1 + DISC_T + GAP
 RING_IN, RING_OUT = 25.0, 29.5
 PIN_D, PIN_H, PIN_R, PIN_ANG = _v['pin_d'], 2.5, 27.25, (30, 150, 270)
@@ -43,7 +49,7 @@ HOLE_CL, SOCK = _v['hole_cl'], 3.0
 # Trägerscheibe / Sensoren
 CARRIER_ID = 17.2 if VARIANT == 'V4e' else 16.0   # Stiel SW9 (R5,2) + Weg in der Sensorebene + 1 mm (V4e: R7,6+1)
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
-GY273_R = 15.5 if VARIANT == 'V4e' else 15.0     # Mitte Modul
+GY273_R = 18.0 if VARIANT == 'V4e' else 15.0     # Mitte Modul (V4e: Ecken R26,4 in einer Tasche der Ringwand bis R27)
 GY273_ANG = (90, 210, 330)
 GY273_HOLES = ((6.3, -4.0), (6.3, 4.0))     # (tangential, radial) relativ Modulmitte, aus STEP
 GY273_PADS_U = -7.95              # Lötaugen (5x 2,54) an der anderen kurzen Kante
@@ -54,9 +60,10 @@ HEX_HOLE, HEX_DEPTH = 7.25, 6.0
 BORE = 3.2
 GY521 = (21.2, 16.4)
 MPU_DEPTH = 4.0
-MAG_D, MAG_H, MAG_R = 4.0, 1.5, 20.0
+MAG_D, MAG_H = 4.0, 1.5
+MAG_R = 21.0 if VARIANT == 'V4e' else 20.0
 Z_SENS = Z_CARRIER + CARRIER_T + 1.6 + 0.45  # Chipmitte
-MAG_ZC = Z_SENS + 25.5             # gedrückt (6 mm) noch 19,5 mm Abstand -> max. ca. 7,4 G (magnetsim.py)
+MAG_ZC = Z_SENS + (26.5 if VARIANT == 'V4e' else 25.5)   # gedrückt (6 mm) noch >= 19,5 mm Abstand -> max. ca. 7 G (magnetsim.py)
 INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
 
 
@@ -102,10 +109,15 @@ def _full_spacer_parts():
     import spiralfeder as sf
     full = Pos(0, 0, Z_SPACER0) * sf.spacer_full(_v['H'], _v['T'])
     big = 200
-    lo = full & Pos(0, 0, Z_SPACER0) * Box(big, big, Z_CARRIER - Z_SPACER0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    hi = full & Pos(0, 0, Z_CARRIER + CARRIER_T) * Box(big, big, big, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    for a in sf.FULL_SCREW_ANG:      # Durchgang im unteren Teil, Gewinde nur oben -> Schraube zieht die Fugen zu (M2,5 x 55)
-        lo -= cyl(sf.FULL_SCREW_D / 2, Z_CARRIER - Z_SPACER0, Z_SPACER0, *polar(sf.FULL_SCREW_R, a))
+    lo = full & Pos(0, 0, Z_SPACER0) * Box(big, big, Z_SPLIT - Z_SPACER0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hi = full & Pos(0, 0, Z_SPLIT) * Box(big, big, big, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for a in sf.FULL_SCREW_ANG:      # Durchgang im unteren Teil, Gewinde nur oben -> Schraube zieht die Fuge zu (M2,5 x 50)
+        lo -= cyl(sf.FULL_SCREW_D / 2, Z_SPLIT - Z_SPACER0, Z_SPACER0, *polar(sf.FULL_SCREW_R, a))
+    lo -= cyl(PCB_SEAT, CARRIER_T, Z_CARRIER)                       # Stufe für die Platine (liegt auf R25-29)
+    yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                          # Zuführung Platinenrand -> Kabelkanal bei 90°
+    lo -= Pos(0, (PCB_SEAT - 0.5 + yc + sf.CABLE_RAD / 2) / 2, Z_CARRIER) * \
+        Box(sf.CABLE_W, yc + sf.CABLE_RAD / 2 - PCB_SEAT + 0.5, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hi -= cyl(POCKET_R, POCKET_H, Z_SPLIT)                          # Tasche für Modulecken und Bauteile
     return sf, lo, hi
 
 
@@ -121,13 +133,12 @@ def spacer_lower():
 
 def carrier():
     if VARIANT == 'V4e':
-        sf = _full_spacer_parts()[0]
-        c = cyl(sf.FULL_OD / 2, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
-        for a in sf.FULL_SCREW_ANG:                                 # Durchgang, Gewinde erst im oberen Ringteil
-            c -= cyl(sf.FULL_SCREW_D / 2, CARRIER_T, Z_CARRIER, *polar(sf.FULL_SCREW_R, a))
-        yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                      # Kabelkanal in der Wand + Zuführung von innen
-        c -= Pos(0, yc, Z_CARRIER) * Box(sf.CABLE_W, sf.CABLE_RAD, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        c -= Pos(0, (RING_IN - 1 + yc) / 2, Z_CARRIER + CARRIER_T - 1.2) * Box(sf.CABLE_W, yc - RING_IN + 1, 1.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        # Sensorplatine (Kontur für KiCad): Ø58/Ø17,2, 1,6 dick, Module flach aufgelötet
+        c = cyl(PCB_OD / 2, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
+        for a in GY273_ANG:
+            for k in range(5):
+                c -= local(GY273_PADS_U, (k - 2) * 2.54, a, Z_CARRIER) * Cylinder(0.5, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        return c
     else:
         c = cyl(RING_OUT, CARRIER_T, Z_CARRIER) - cyl(CARRIER_ID / 2, CARRIER_T, Z_CARRIER)
         for x in pin_holes(Z_CARRIER, CARRIER_T): c -= x
@@ -193,7 +204,7 @@ def magnets():
 
 PARTS = {
     'O1_Zwischenring_unten': spacer_lower,
-    'O2_Traegerscheibe': carrier,
+    ('O2_Sensorplatine_Kontur' if VARIANT == 'V4e' else 'O2_Traegerscheibe'): carrier,
     'O3_Zwischenring_oben': spacer_upper,
     'O4_Knopf_Geruest': knob_frame,
 }
