@@ -256,7 +256,7 @@ def assembly(sweep=270, h=H):
 
 # ---- V4e voll: Außenringe bündig mit dem Unterteil (Gesamtmodell_V4/unterteil.py) ----
 FULL_OD = 72.4                      # wie Unterteil
-FULL_SCREW_R, FULL_SCREW_ANG, FULL_SCREW_D = 33.2, (0, 120, 210), 2.9
+FULL_SCREW_R, FULL_SCREW_ANG, FULL_SCREW_D = 33.2, (105, 225, 345), 2.9
 ANT_A0, ANT_A1, ANT_R0, ANT_R1, ANT_TOP = 230.0, 310.0, 29.7, 30.9, 36.3 - 31.5   # Antenne ragt 4,8 mm ins Oberteil
 CABLE_ANG, CABLE_W, CABLE_RAD = 90.0, 3.0, 2.5                     # Kabelkanal für Sensorlitzen, jetzt innen in der Wand
 
