@@ -12,7 +12,8 @@ def K(sweep, w, t, H):
     return (spiral_plate(6, 25, 3, sweep, w, t, 0, 30, ref) + spiral_plate(6, 25, 3, sweep, w, t, H, 30, ref)) * SCALE
 
 V = [('jetzt: 270°, Arm 2,0×2,0, Abstand 20', K(270, 2.0, 2.0, 20), '#c62828'),
-     ('Vorschlag V4d: 270°, Arm 1,6×2,4, Abstand 24', K(270, 1.6, 2.4, 24), '#1565c0')]
+     ('V4d: 270°, Arm 1,6×2,4, Abstand 24', K(270, 1.6, 2.4, 24), '#1565c0'),
+     ('V4e: 360°, Arm 1,7×3,0, Abstand 24', K(360, 1.7, 3.0, 24), '#2e7d32')]
 GAP = 6.0                                # Luft Knopf über oberer Scheibe
 TILT_STOP = math.degrees(math.atan(GAP / 25.0))
 axes = [('X', 'mm', None, 'kein fester Anschlag\n(Spiralarme berühren sich\nerst bei ca. 6 mm)'),

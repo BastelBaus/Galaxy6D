@@ -258,14 +258,13 @@ def assembly(sweep=270, h=H):
 FULL_OD = 72.4                      # wie Unterteil
 FULL_SCREW_R, FULL_SCREW_ANG, FULL_SCREW_D = 33.2, (30, 150, 270), 2.9
 ANT_A0, ANT_A1, ANT_R0, ANT_R1, ANT_TOP = 170.0, 250.0, 29.7, 30.9, 36.3 - 31.5   # Antenne ragt 4,8 mm ins Oberteil
-CABLE_ANG, CABLE_W, CABLE_RAD = 90.0, 3.0, 2.5                     # Kabelkanal für Sensorlitzen, jetzt innen in der Wand
+CABLE_ANG, CABLE_W, CABLE_RAD = 90.0, 3.0, 2.5                     # ungenutzt: Litzen laufen innen bei 120°, R23,3
 
 def _widen(p, h, screw_d=FULL_SCREW_D):
-    """Außenring von RING_OUT auf FULL_OD verbreitern, Schraubenlöcher durch, Kabelkanal bei 90° in der Wand."""
+    """Außenring von RING_OUT auf FULL_OD verbreitern, Schraubenlöcher durch (Sensorlitzen laufen innen, kein Kabelkanal)."""
     p += Cylinder(FULL_OD/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)) - Cylinder(RING_OUT - 0.5, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
     for a in FULL_SCREW_ANG:
         p -= Pos(FULL_SCREW_R*math.cos(math.radians(a)), FULL_SCREW_R*math.sin(math.radians(a)), 0) * Cylinder(screw_d/2, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    p -= Pos(0, RING_OUT + 0.3 + CABLE_RAD/2, 0) * Box(CABLE_W, CABLE_RAD, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return p
 
 def _ant_groove(h):
