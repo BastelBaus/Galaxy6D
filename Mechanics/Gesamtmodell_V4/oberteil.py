@@ -47,7 +47,9 @@ RING_IN, RING_OUT = 25.0, 29.5
 PIN_D, PIN_H, PIN_R, PIN_ANG = _v['pin_d'], 2.5, 27.25, (30, 150, 270)
 HOLE_CL, SOCK = _v['hole_cl'], 3.0
 # Trägerscheibe / Sensoren
-CARRIER_ID = 17.2 if VARIANT == 'V4e' else 16.0   # Stiel SW9 (R5,2) + Weg in der Sensorebene + 1 mm (V4e: R7,6+1)
+CARRIER_ID = 24.0 if VARIANT == 'V4e' else 16.0   # V4e: Ø24 (Stab braucht Ø16,1; Module ab R14)
+CABLE_IN_ANG, CABLE_IN_R, CABLE_IN_D = 125.0, 24.3, 2.8   # Litzenbündel Platine -> XIAO, durch eine Aussparung im festen Rand von Spirale/Fußring (bis R26,2)
+CABLE_NOTCH_R = 26.2
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
 GY273_R = 20.8 if VARIANT == 'V4e' else 15.0     # Mitte Modul (V4e: Ecken R29,0 in Einzeltaschen der Ringwand)
 # V4e: Sensoren mittig zwischen den Schrauben (30/150/270, Schraube 270 = vorne, USB-C hinten 90)
@@ -66,6 +68,19 @@ MAG_R = 22.0 if VARIANT == 'V4e' else 20.0
 Z_SENS = Z_CARRIER + CARRIER_T + 1.6 + 0.45  # Chipmitte
 MAG_ZC = Z_SENS + (27.0 if VARIANT == 'V4e' else 25.5)   # gedrückt (6 mm) noch >= 19,5 mm Abstand -> max. ca. 7 G (magnetsim.py)
 INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
+
+
+def cable_notch(h, z0):
+    """Aussparung im festen Innenrand (Ring, Spirale, Fußring) für das Litzenbündel, R bis CABLE_NOTCH_R."""
+    r0 = CABLE_IN_R - CABLE_IN_D / 2 - 2.0
+    return Pos(0, 0, z0) * Rot(0, 0, CABLE_IN_ANG) * Pos((r0 + CABLE_NOTCH_R) / 2, 0, 0) * \
+        Box(CABLE_NOTCH_R - r0, CABLE_IN_D + 0.6, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def cable_bundle(z_bot=-3.0):
+    """Litzenbündel der Sensorplatine (Darstellung/Kollisionsprüfung): senkrecht von der Platinenunterseite ins Unterteil."""
+    x, y = polar(CABLE_IN_R, CABLE_IN_ANG)
+    return cyl(CABLE_IN_D / 2, Z_CARRIER - z_bot, z_bot, x, y)
 
 
 def cyl(r, h, z=0, x=0, y=0):
@@ -115,10 +130,9 @@ def _full_spacer_parts():
     for a in sf.FULL_SCREW_ANG:      # Durchgang im unteren Teil, Gewinde nur oben -> Schraube zieht die Fuge zu (M2,5 x 50)
         lo -= cyl(sf.FULL_SCREW_D / 2, Z_SPLIT - Z_SPACER0, Z_SPACER0, *polar(sf.FULL_SCREW_R, a))
     lo -= cyl(PCB_SEAT, CARRIER_T, Z_CARRIER)                       # Stufe für die Platine (liegt auf R25-29)
-    yc = RING_OUT + 0.3 + sf.CABLE_RAD / 2                          # Zuführung Platinenrand -> Kabelkanal bei 90°
-    lo -= Pos(0, (PCB_SEAT - 0.5 + yc + sf.CABLE_RAD / 2) / 2, Z_CARRIER) * \
-        Box(sf.CABLE_W, yc + sf.CABLE_RAD / 2 - PCB_SEAT + 0.5, CARRIER_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    hi += Pos(0, yc, Z_SPLIT) * Box(sf.CABLE_W + 0.02, sf.CABLE_RAD + 0.02, Z_SPACER1 - Z_SPLIT, align=(Align.CENTER, Align.CENTER, Align.MIN))  # Kanal oberhalb der Platine nicht nötig
+    # kein Kabelkanal in der Wand mehr (spacer_full ohne Kanal): Sensorlitzen laufen innen, siehe CABLE_IN_*
+    lo -= cable_notch(Z_CARRIER - Z_SPACER0, Z_SPACER0)
+    lo -= cyl(PCB_SEAT, CARRIER_T, Z_CARRIER)                       # Stufe nach dem Füllen nochmal frei machen
     for a in GY273_ANG:                                             # Einzeltaschen für die Module (dazwischen klemmt der Ring die Platine)
         hi -= module_box(a, GY273[0] + 0.8, GY273[1] + 0.8, POCKET_H, Z_SPLIT)
     return sf, lo, hi
