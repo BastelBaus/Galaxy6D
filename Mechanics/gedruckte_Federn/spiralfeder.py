@@ -286,8 +286,9 @@ def foot_ring_full(t=3.0):
 def spiral_disc_full(sweep=360, w=1.7, t=3.0):
     return _widen(spiral_disc(sweep, w=w, t=t), t)
 
-def spacer_full(h=24, t=3.0):
-    return _widen(spacer(h, loose=True, t=t), h - t, 2.2)   # Kernloch: M2,5×50 von unten schraubt sich hier ein
+def spacer_full(h=24, t=3.0, screw_d=2.2):
+    """screw_d: 2,2 = Kernloch (Schraube endet hier), 2,9 = Durchgang (z. B. für den unteren Teil, wenn geteilt)."""
+    return _widen(spacer(h, loose=True, t=t), h - t, screw_d)   # Kernloch: M2,5 von unten schraubt sich hier ein
 
 PARTS.update({
     'S31_Fussring_D72': lambda: foot_ring_full(),
