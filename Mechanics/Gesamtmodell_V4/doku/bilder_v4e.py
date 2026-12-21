@@ -6,7 +6,7 @@ import spiralfeder as sf, oberteil as ob, unterteil as ut
 import numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Polygon
-OUT='/tmp/w/pdf/pages'; os.makedirs(OUT,exist_ok=True)
+OUT='/tmp/g6d_pdf/pages'; os.makedirs(OUT,exist_ok=True)
 Z0=ut.Z_TOP; G=lambda s: Pos(0,0,Z0)*s
 SCR=ut.SCREW_ANG
 # Teile (global z)
@@ -28,7 +28,7 @@ for i in range(len(ALL)):
         try: v=(ALL[i][1]&ALL[j][1]).volume
         except Exception: v=0
         if v>0.01 and not ('Schraube' in ALL[i][0] and ALL[j][0]=='Ring oben'): bad.append((ALL[i][0],ALL[j][0],round(v,3)))
-print('Kollisionen',bad); json.dump(bad,open('/tmp/w/pdf/koll.json','w'))
+print('Kollisionen',bad); json.dump(bad,open('/tmp/g6d_pdf/koll.json','w'))
 def fill(ax,shape,c,pl,proj,lw=.35):
     try: sec=section(shape,pl)
     except Exception: return

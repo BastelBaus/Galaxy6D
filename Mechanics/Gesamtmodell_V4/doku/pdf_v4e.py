@@ -1,7 +1,7 @@
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.image as mpimg
 from matplotlib.backends.backend_pdf import PdfPages
-P='/tmp/w/pdf/pages'; OUT='/mnt/project-files/elektronik/Galaxy6D_V4e_Uebersicht.pdf'
+P='/tmp/g6d_pdf/pages'; OUT='/mnt/project-files/elektronik/Galaxy6D_V4e_Uebersicht.pdf'
 A4=(11.69,8.27)
 def foot(fig): fig.text(.98,.008,'Galaxy6D V4e – Stand 21.12.2026, Branch claude/project-thread-ocnp6b',ha='right',fontsize=7,color='#888')
 with PdfPages(OUT) as pdf:
@@ -22,7 +22,7 @@ with PdfPages(OUT) as pdf:
         im=mpimg.imread(f'{P}/p{i}.png'); h,w=im.shape[:2]
         fig=plt.figure(figsize=(w/110,h/110)); ax=fig.add_axes([0,0,1,1]); ax.imshow(im); ax.axis('off'); pdf.savefig(fig); plt.close(fig)
     for n,(t,sub,f) in enumerate([('7  Antenne','Folienantenne 40,5×20,3 in einer Nut der Innenwand bei 172–248°, z 16–36,3 (ragt 4,8 mm ins Oberteil). Abstand Akku 11,5, Klotz 2,0 mm.','/mnt/project-files/mechanik/antenne_schnitte.png'),
-                         ('8  Kennlinien','Balkenmodell, PLA E = 3,5 GPa. Grün = aktueller Stand V4e. Gestrichelt: Anschläge (Druck 6 mm, Kippen ca. 13°).','/mnt/project-files/mechanik/achsen_kennlinien_v4e.png')]):
+                         ('8  Kennlinien','Balkenmodell, PLA E = 3,5 GPa. Grün = aktueller Stand V4e. Gestrichelt: Anschläge (Druck 6 mm, Kippen ca. 13°).','/tmp/g6d_pdf/pages/kennlinien.png')]):
         fig=plt.figure(figsize=A4); fig.suptitle(t,fontsize=14,weight='bold',x=.02,ha='left',y=.985); fig.text(.02,.945,sub,fontsize=9,va='top')
         ax=fig.add_axes([.02,.03,.96,.88]); ax.imshow(mpimg.imread(f)); ax.axis('off'); foot(fig); pdf.savefig(fig); plt.close(fig)
 print('ok')
