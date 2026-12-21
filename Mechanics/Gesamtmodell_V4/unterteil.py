@@ -19,11 +19,11 @@ FLOOR_H = 2.0
 XIAO = (21.0, 17.8, 4.5)              # XIAO ESP32S3 mit Bauteilen (Platine 21×17,8)
 XIAO_GAP = 0.5
 SCREW_R = ID/2 + WALL/2               # 33,2
-SCREW_ANG = (105, 225, 345)           # 120° symmetrisch; USB-C bei 90°, Antenne 232°-308° bleiben frei
+SCREW_ANG = (30, 150, 270)            # 120° symmetrisch, eine Schraube vorne (270°), USB-C hinten (90°)
 CLR_D, HEAD_D, HEAD_H = 2.9, 5.0, 1.4
 ANT_L, ANT_H, ANT_T = 40.5, 20.3, 0.2   # Folienantenne XIAO, Anschluss in der Mitte
 ANT_R = ID/2 + 0.35                     # liegt in einer Nut in der Innenwand
-ANT_MID = 270.0                         # gegenüber USB-C, längs zum Akku -> 17 mm Abstand zum Akku
+ANT_MID = 210.0                         # zwischen den Schrauben 150°/270°
 ANT_SPAN = math.degrees(ANT_L/ANT_R)    # ca. 76°
 ANT_Z = 2.0 + 12.0 + 2.0                # steht auf der Haltekante (z 16), oben 36,3 -> ragt 4,8 mm ins Oberteil
 
@@ -76,7 +76,8 @@ def antenna():
     return sector(ANT_R - ANT_T/2, ANT_R + ANT_T/2, ANT_H, ANT_Z, a0, a1)
 
 def block(): return cyl(BLOCK_D/2, BLOCK_H, Z_BLOCK)
-def battery(): return box(*BAT, 0, 0, Z_BAT)
+BAT_ANG = 120.0                       # Akku-Längsachse quer zur Antenne (Antennenmitte 210°)
+def battery(): return Rot(0, 0, BAT_ANG) * box(*BAT, 0, 0, Z_BAT)
 def xiao():
     y = 28.0 - XIAO[1]/2               # Ecken innerhalb der runden Wand, USB-C ragt 1,2 mm vor
     b = box(XIAO[0], XIAO[1], 1.2, 0, y, Z_XIAO + 0.2)
