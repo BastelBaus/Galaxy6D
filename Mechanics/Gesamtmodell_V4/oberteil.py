@@ -1,7 +1,9 @@
 """Galaxy6D Gesamtmodell V4, obere Hälfte: Sensorebene und Knopf-Gerüst.
 
-Stapel (z ab Unterkante Fußring, Federteile aus gedruckte_Federn/spiralfeder.py, V4c, H20):
-  Fußring 0-6 | untere Spirale 6-8 | Zwischenring 8-26 | obere Spirale 26-28 | Hülse 28-34 | Knopf ab 34
+Stapel (z ab Unterkante Fußring, Federteile aus gedruckte_Federn/spiralfeder.py):
+  V4c (H20): Fußring 0-6 | untere Spirale 6-8   | Zwischenring 8-26   | obere Spirale 26-28   | Hülse | Knopf ab 34
+  V4d (H24): Fußring 0-6 | untere Spirale 6-8,4 | Zwischenring 8,4-30 | obere Spirale 30-32,4 | Hülse | Knopf ab 38,4
+  Variante: G6D_VARIANT=V4c|V4d python oberteil.py ...  (z-Angaben unten für V4c)
 Dieses Skript ersetzt den Zwischenring durch zwei Hälften mit einer Trägerscheibe dazwischen
 und baut das Knopf-Gerüst (MPU6050, Magnete, Befestigung für den eigentlichen Knauf).
 
@@ -22,13 +24,19 @@ python oberteil.py <ausgabeordner> [teil ...]
 import math, sys, os
 from build123d import *
 
-# Stapel
-Z_SPACER0, Z_SPACER1 = 8.0, 26.0
-Z_CARRIER, CARRIER_T = 13.5, 2.0
-Z_KNOB = 34.0
+# Stapel: Variante wählen mit Umgebungsvariable G6D_VARIANT=V4c (H20, Scheibe 2,0) oder V4d (H24, Scheibe 2,4)
+VARIANTS = {'V4c': dict(H=20.0, T=2.0, pin_d=3.0, hole_cl=0.15),
+            'V4d': dict(H=24.0, T=2.4, pin_d=2.7, hole_cl=0.40)}   # V4d: lockere Stifte Ø2,7 in Löchern Ø3,5
+VARIANT = os.environ.get('G6D_VARIANT', 'V4c')
+_v = VARIANTS[VARIANT]
+FOOT, DISC_T, GAP = 6.0, _v['T'], 6.0
+Z_SPACER0 = FOOT + DISC_T                      # Oberkante untere Spirale
+Z_SPACER1 = FOOT + _v['H']                     # Unterkante obere Spirale
+Z_CARRIER, CARRIER_T = Z_SPACER0 + 5.5, 2.0    # Sensorebene 5,5 mm über der unteren Spirale (Stiel bewegt sich dort am wenigsten)
+Z_KNOB = Z_SPACER1 + DISC_T + GAP
 RING_IN, RING_OUT = 25.0, 29.5
-PIN_D, PIN_H, PIN_R, PIN_ANG = 3.0, 2.5, 27.25, (30, 150, 270)
-HOLE_CL, SOCK = 0.15, 3.0
+PIN_D, PIN_H, PIN_R, PIN_ANG = _v['pin_d'], 2.5, 27.25, (30, 150, 270)
+HOLE_CL, SOCK = _v['hole_cl'], 3.0
 # Trägerscheibe / Sensoren
 CARRIER_ID = 16.0                  # Stiel SW9 (R5,2) + Weg bei z 14 ca. 1 mm + Luft
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
@@ -43,7 +51,8 @@ HEX_HOLE, HEX_DEPTH = 7.25, 6.0
 BORE = 3.2
 GY521 = (21.2, 16.4)
 MPU_DEPTH = 4.0
-MAG_D, MAG_H, MAG_R, MAG_ZC = 4.0, 1.5, 20.0, 43.0
+MAG_D, MAG_H, MAG_R = 4.0, 1.5, 20.0
+MAG_ZC = Z_KNOB + 9.0              # 9 mm über Knopfunterseite (V4c: z 43)
 INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
 
 
