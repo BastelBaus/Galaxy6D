@@ -80,7 +80,7 @@ def frame_lower(sweep=SWEEP):
 
 FILLET_2D = 1.5                  # V4b: Ausrundung Arm/Nabe und Arm/Ring (2D-Schließen: +r, dann -r)
 
-def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80):
+def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80, w=None):
     """Nabe + Arme + Ring als eine Fläche (shapely), konkave Übergänge per Schließen (+rf/-rf) mit Radius rf ausgerundet."""
     from shapely.geometry import Point, Polygon as SPoly
     from shapely.ops import unary_union
@@ -93,10 +93,11 @@ def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80):
             th = math.radians(360*a/ARMS + sweep*fr)
             pts.append((r*math.cos(th), r*math.sin(th)))
         L, R = [], []
+        ww = w or W
         for k, (x, y) in enumerate(pts):
             x0, y0 = pts[max(k-1, 0)]; x1, y1 = pts[min(k+1, n)]
             dx, dy = x1-x0, y1-y0; l = math.hypot(dx, dy); nx, ny = -dy/l, dx/l
-            L.append((x+nx*W/2, y+ny*W/2)); R.append((x-nx*W/2, y-ny*W/2))
+            L.append((x+nx*ww/2, y+ny*ww/2)); R.append((x-nx*ww/2, y-ny*ww/2))
         shapes.append(SPoly(L+R[::-1]))
     g = unary_union(shapes).buffer(rf, 32).buffer(-rf, 32).simplify(0.01)
     with BuildSketch() as sk:
@@ -105,14 +106,15 @@ def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80):
             Polygon(*list(hole.coords)[:-1], align=None, mode=Mode.SUBTRACT)
     return sk.sketch
 
-def spiral_disc(sweep=SWEEP, cable_groove=False):
+def spiral_disc(sweep=SWEEP, cable_groove=False, w=None, t=None):
     """Steckbare Spiralscheibe, oben und unten gleich: Ring mit 3 Löchern für die Stifte.
     cable_groove: Außennut 3 × 2,5 bei 90° für die Sensorlitzen."""
-    p = extrude(spiral_layer_2d(sweep), T)
-    p -= hex_prism(HEX_N+HEX_CL_N, T)
-    for h in holes(0, T): p -= h
+    t = t or T
+    p = extrude(spiral_layer_2d(sweep, w=w), t)
+    p -= hex_prism(HEX_N+HEX_CL_N, t)
+    for h in holes(0, t): p -= h
     if cable_groove:
-        p -= cable_groove_cut(T)
+        p -= cable_groove_cut(t)
     return p
 
 def plate_upper(sweep=SWEEP):
@@ -138,10 +140,10 @@ def foot_ring(cable_slot=False, cable_groove=False, loose=False):
     for p in pin(FOOT, T + SOCK - 0.3, PIN_D_LOOSE if loose else PIN_D): f += p
     return f
 
-def spacer(h=H, loose=False):
+def spacer(h=H, loose=False, t=None):
     """Zwischenring zwischen den Scheiben (Höhe h - T). Unten Löcher, oben Stifte für die obere Scheibe.
     loose: dünnere Stifte und weitere Löcher, Teile lassen sich von Hand trennen."""
-    hs = h - T
+    hs = h - (t or T)
     r = ring(0, hs)
     for x in holes(0, SOCK, PIN_D + 2*HOLE_CL + (0.2 if loose else 0)): r -= x
     for p in pin(hs, PIN_H, PIN_D_LOOSE if loose else PIN_D): r += p
@@ -164,12 +166,13 @@ def stem_step(h=H):
 HEX_V4C = 6.9                    # V4c: Stift minimal dünner (Loch SW7,1 -> 0,2 mm Spiel), geht leichter rein
 GAP_V4C = 6.0                    # V4c: Knopf sitzt höher, Luft über der oberen Scheibe 6 statt 4 mm
 
-def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C, bore=0.0):
+def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C, bore=0.0, t=None):
     """V4c Stufenstift: wie stem_step, aber SW6,9 und so lang, dass der Knopf gap über der oberen Scheibe sitzt.
     bore > 0: durchgehende axiale Bohrung (Kabel der MPU im Knopf nach unten)."""
-    top = h + T + gap + 6.0
+    t = t or T
+    top = h + t + gap + 6.0
     s = hex_prism(af, top)
-    s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
+    s += Pos(0, 0, t) * hex_prism(HEX_W, h - t)
     s = chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
     if bore > 0:
         s -= Cylinder(bore/2, top, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -228,6 +231,10 @@ PARTS = {
     'S21_Spirale_270_Nut':           lambda: spiral_disc(270, True),
     'S22_Fussring_locker':           lambda: foot_ring(loose=True),
     'S23_Zwischenring_H20_locker':   lambda: spacer(20, loose=True),
+    # V4d: weicher in X/Y und Yaw (Arm 1,6 breit × 2,4 dick, Abstand 24), Z und Kippen etwa wie bisher
+    'S24_Spirale_270_W1,6_T2,4':     lambda: spiral_disc(270, w=1.6, t=2.4),
+    'S25_Zwischenring_H24_T2,4_locker': lambda: spacer(24, loose=True, t=2.4),
+    'S26_Stufenstift_H24_T2,4':      lambda: stem_v4c(24, t=2.4),
 }
 
 def assembly_v4c(sweep=270, h=20):
