@@ -116,9 +116,12 @@ def plate_upper(sweep=SWEEP):
     for h in holes(0, T): p -= h
     return p
 
-def foot_ring():
-    """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring."""
+def foot_ring(cable_slot=False):
+    """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring.
+    cable_slot: Durchführung 4 breit × 3 hoch unten durch die Wand (bei 90°, Richtung XIAO) für das Kabel aus dem Stift."""
     f = ring(0, FOOT)
+    if cable_slot:
+        f -= Pos(0, (R_RING + RING_OUT)/2, 0) * Box(4.0, RING_OUT - R_RING + 2, 3.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[0], 0.8)
     for p in pin(FOOT, T + SOCK - 0.3): f += p
     return f
@@ -148,12 +151,16 @@ def stem_step(h=H):
 HEX_V4C = 6.9                    # V4c: Stift minimal dünner (Loch SW7,1 -> 0,2 mm Spiel), geht leichter rein
 GAP_V4C = 6.0                    # V4c: Knopf sitzt höher, Luft über der oberen Scheibe 6 statt 4 mm
 
-def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C):
-    """V4c Stufenstift: wie stem_step, aber SW6,9 und so lang, dass der Knopf gap über der oberen Scheibe sitzt."""
+def stem_v4c(h=H, gap=GAP_V4C, af=HEX_V4C, bore=0.0):
+    """V4c Stufenstift: wie stem_step, aber SW6,9 und so lang, dass der Knopf gap über der oberen Scheibe sitzt.
+    bore > 0: durchgehende axiale Bohrung (Kabel der MPU im Knopf nach unten)."""
     top = h + T + gap + 6.0
     s = hex_prism(af, top)
     s += Pos(0, 0, T) * hex_prism(HEX_W, h - T)
-    return chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+    s = chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+    if bore > 0:
+        s -= Cylinder(bore/2, top, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return s
 
 def sleeve_v4c(gap=GAP_V4C):
     """V4c Distanzhülse: lose auf dem Stift zwischen oberer Nabe und Knopf (Bohrung rund Ø8,6, SW6,9-Ecken 7,97)."""
@@ -202,6 +209,8 @@ PARTS = {
     'S15_Stufenstift_H20_V4c':       lambda: stem_v4c(20),
     'S16_Distanzhuelse_6':           sleeve_v4c,
     'S17_Distanzhuelse_8':           lambda: sleeve_v4c(8.0),
+    'S18_Stufenstift_H20_V4c_Bohrung3,2': lambda: stem_v4c(20, bore=3.2),
+    'S19_Fussring_Kabel':            lambda: foot_ring(True),
 }
 
 def assembly_v4c(sweep=270, h=20):
