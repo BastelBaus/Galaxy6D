@@ -103,11 +103,14 @@ def spiral_layer_2d(sweep=SWEEP, rf=FILLET_2D, n=80):
             Polygon(*list(hole.coords)[:-1], align=None, mode=Mode.SUBTRACT)
     return sk.sketch
 
-def spiral_disc(sweep=SWEEP):
-    """Steckbare Spiralscheibe, oben und unten gleich: Ring mit 3 Löchern für die Stifte."""
+def spiral_disc(sweep=SWEEP, cable_groove=False):
+    """Steckbare Spiralscheibe, oben und unten gleich: Ring mit 3 Löchern für die Stifte.
+    cable_groove: Außennut 3 × 2,5 bei 90° für die Sensorlitzen."""
     p = extrude(spiral_layer_2d(sweep), T)
     p -= hex_prism(HEX_N+HEX_CL_N, T)
     for h in holes(0, T): p -= h
+    if cable_groove:
+        p -= cable_groove_cut(T)
     return p
 
 def plate_upper(sweep=SWEEP):
@@ -116,12 +119,19 @@ def plate_upper(sweep=SWEEP):
     for h in holes(0, T): p -= h
     return p
 
-def foot_ring(cable_slot=False):
+GROOVE_W, GROOVE_D = 3.0, 2.5     # Außennut für Sensorlitzen, mittig bei 90°
+
+def cable_groove_cut(h, z=0):
+    return Pos(0, RING_OUT - GROOVE_D + (GROOVE_D + 1)/2, z) * Box(GROOVE_W, GROOVE_D + 1, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+def foot_ring(cable_slot=False, cable_groove=False):
     """Fußring: hebt die untere Spirale um FOOT an. Lange Stifte gehen durch die untere Scheibe in den Zwischenring.
     cable_slot: Durchführung 4 breit × 3 hoch unten durch die Wand (bei 90°, Richtung XIAO) für das Kabel aus dem Stift."""
     f = ring(0, FOOT)
     if cable_slot:
         f -= Pos(0, (R_RING + RING_OUT)/2, 0) * Box(4.0, RING_OUT - R_RING + 2, 3.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    if cable_groove:
+        f -= cable_groove_cut(FOOT)
     f = fillet(f.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius-RING_OUT) < 0.01).group_by(Axis.Z)[0], 0.8)
     for p in pin(FOOT, T + SOCK - 0.3): f += p
     return f
@@ -211,6 +221,8 @@ PARTS = {
     'S17_Distanzhuelse_8':           lambda: sleeve_v4c(8.0),
     'S18_Stufenstift_H20_V4c_Bohrung3,2': lambda: stem_v4c(20, bore=3.2),
     'S19_Fussring_Kabel':            lambda: foot_ring(True),
+    'S20_Fussring_Kabel_Nut':        lambda: foot_ring(True, True),
+    'S21_Spirale_270_Nut':           lambda: spiral_disc(270, True),
 }
 
 def assembly_v4c(sweep=270, h=20):
