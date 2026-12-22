@@ -24,6 +24,17 @@ ob.KNOB_H = 8.0
 HUB_R, GRUB_ZB, KEY_H = 5.75, 3.0, 3.0
 ob.PUCK_CBORE_H = 4.0                          # Senkung 4 (Kopf 1 mm versenkt, M3x8 ragt 4 mm in die Mutter)
 sf.LITZE_ANG, sf.LITZE_W, sf.LITZE_R0 = 15.0, 5.2, 22.0
+sf.PINS = False                                 # keine Stifte/Löcher zwischen Ringen und Federn, die Rippen führen
+# Federn R8 (nach Probedruck R6): Arme (Umschlingung °, Breite in der Ebene mm), Dicke 3 mm. Unten fester, oben weicher:
+# Heben ~halb, Drehen und Schieben weicher; Drücken und Kippen werden dadurch ~20-25 % weicher (Grenze bei 3 mm Armdicke).
+SPR_LO, SPR_UP, SPR_T = (290.0, 1.5), (275.0, 1.1), 3.0
+SPR_LO_ROT = 55.0                               # untere Feder gedreht: kein Arm an der Litzen-Aussparung (15°)
+HEX_HOLE_CL = 0.30                              # Sechskantloch SW7,3 (R6: SW7,1 ging nicht drauf) + Eckfreistellung
+HEX_RELIEF_D = 1.6
+STEM_CORNER_R = 3.85                            # SW7-Ecken am Stift auf R3,85 gekappt (statt 4,04)
+STEM_LEAD = 0.8                                 # Einführschräge an beiden Stiftenden
+STEM_BORE = 4.0                                 # Kabelloch im Stift (war 3,2)
+ANT_SLOT_RI, ANT_SLOT_EXTRA = 26.8, 8.0         # Antennenschlitz in der unteren Feder: ab R26,8 nach außen offen, je Seite 8° mehr
 
 # --- Röhre
 OD = 70.0; R_OUT = OD / 2
@@ -317,17 +328,46 @@ def _shrink(p, h, z, ant=False):
     return p
 
 
-def spiral_lower(): return _shrink(G(Pos(0, 0, 6) * sf.spiral_disc_full()), 3.0, Z_SPR0, ant=True)
-def spiral_upper(): return _shrink(G(Pos(0, 0, 30) * sf._widen(sf.spiral_disc(360, w=1.7, t=3.0), 3.0)), 3.0, DZ + 30) - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)   # ohne Litzen-Aussparung, Rand angefast - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)
+def hex_hole(t):
+    """Sechskantloch mit Spiel, freigestellten Ecken und Fase 0,5 an beiden Seiten."""
+    af = sf.HEX_V4C + HEX_HOLE_CL; rc = af / math.sqrt(3)
+    h = sf.hex_prism(af, t)
+    for k in range(6):
+        h += cyl(HEX_RELIEF_D / 2, t, 0, rc * math.cos(math.radians(60 * k)), rc * math.sin(math.radians(60 * k)))
+    h += Cone(rc + 0.5, rc, 0.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    h += Pos(0, 0, t - 0.5) * Cone(rc, rc + 0.5, 0.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return h
+
+
+def spring_disc(sweep, w):
+    p = extrude(sf.spiral_layer_2d(sweep, w=w), SPR_T)
+    return sf._widen(p, SPR_T) - hex_hole(SPR_T)
+
+
+def spiral_lower():
+    p = _shrink(G(Pos(0, 0, 6) * (Rot(0, 0, SPR_LO_ROT) * spring_disc(*SPR_LO) - sf._litze_notch(SPR_T))), SPR_T, Z_SPR0, ant=True)
+    return p - sector(ANT_SLOT_RI, R_PART + 1, SPR_T + 2, Z_SPR0 - 1, ANT_A0 - 2 - ANT_SLOT_EXTRA, ANT_A1 + 2 + ANT_SLOT_EXTRA)
+
+
+def spiral_upper():
+    p = _shrink(G(Pos(0, 0, 30) * spring_disc(*SPR_UP)), SPR_T, DZ + 30)
+    return p - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)   # Rand angefast
 def ring_lower(): return _shrink(G(ob.spacer_lower()), ob.Z_SPLIT - ob.Z_SPACER0, DZ + ob.Z_SPACER0)   # Antenne endet darunter: keine Nut
 def ring_upper(): return _shrink(G(ob.spacer_upper()), ob.Z_SPACER1 - ob.Z_SPLIT, DZ + ob.Z_SPLIT)
 def pcb(): return G(ob.carrier())
 
 
 def stem():
-    s = Pos(0, 0, 6) * sf.stem_v4c(24, gap=0.0, bore=3.2, t=3.0)        # endet an der Unterseite der Knopfplatte (Nabe statt Hülse)
+    s = Pos(0, 0, 6) * sf.stem_v4c(24, gap=0.0, bore=STEM_BORE, t=3.0)  # endet an der Unterseite der Knopfplatte (Nabe statt Hülse)
     s += Pos(0, 0, 6 - STEM_EXT) * sf.hex_prism(sf.HEX_V4C, STEM_EXT)
-    s -= cyl(1.6, STEM_EXT + 1, 6 - STEM_EXT)
+    s -= cyl(STEM_BORE / 2, STEM_EXT + 1, 6 - STEM_EXT)
+    z0, z1 = 6 - STEM_EXT, 6 + 24 + 3 + 6                               # Stiftenden lokal
+    r1, r0 = STEM_CORNER_R, STEM_CORNER_R - STEM_LEAD
+    env = Pos(0, 0, z0) * Cone(r0, r1, STEM_LEAD, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    env += cyl(r1, z1 - z0 - 2 * STEM_LEAD, z0 + STEM_LEAD)
+    env += Pos(0, 0, z1 - STEM_LEAD) * Cone(r1, r0, STEM_LEAD, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    env += cyl(6.0, 24 - 3, 6 + 3)                                       # SW9-Mittelstück bleibt
+    s &= env                                                             # SW7-Ecken gekappt, Einführschrägen an beiden Enden
     s -= box(WIRE_SLOT_W, 6, WIRE_SLOT_H, 0, 3, 6 - STEM_EXT)                  # Litzenschlitz nach hinten
     return G(s)
 

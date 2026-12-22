@@ -112,7 +112,8 @@ def spiral_disc(sweep=SWEEP, cable_groove=False, w=None, t=None):
     t = t or T
     p = extrude(spiral_layer_2d(sweep, w=w), t)
     p -= hex_prism(HEX_N+HEX_CL_N, t)
-    for h in holes(0, t): p -= h
+    if PINS:
+        for h in holes(0, t): p -= h
     if cable_groove:
         p -= cable_groove_cut(t)
     return p
@@ -140,13 +141,15 @@ def foot_ring(cable_slot=False, cable_groove=False, loose=False, t=None):
     for p in pin(FOOT, (t or T) + SOCK - 0.3, PIN_D_LOOSE if loose else PIN_D): f += p
     return f
 
+PINS = True                      # False: keine Stifte/Löcher zwischen Ringen und Federn (Röhre: Führungsrippen reichen)
 def spacer(h=H, loose=False, t=None):
     """Zwischenring zwischen den Scheiben (Höhe h - T). Unten Löcher, oben Stifte für die obere Scheibe.
     loose: dünnere Stifte und weitere Löcher, Teile lassen sich von Hand trennen."""
     hs = h - (t or T)
     r = ring(0, hs)
-    for x in holes(0, SOCK, PIN_D + 2*HOLE_CL + (0.2 if loose else 0)): r -= x
-    for p in pin(hs, PIN_H, PIN_D_LOOSE if loose else PIN_D): r += p
+    if PINS:
+        for x in holes(0, SOCK, PIN_D + 2*HOLE_CL + (0.2 if loose else 0)): r -= x
+        for p in pin(hs, PIN_H, PIN_D_LOOSE if loose else PIN_D): r += p
     return r
 
 def stem(h=H):

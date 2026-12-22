@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R7'
+VERSION = 'R8'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -106,10 +106,12 @@ def rng(nm, sg):
 
 # ------------------------------------------------------------------ Federn (Balkenmodell wie Steifigkeit_6D)
 S_E = 3500.0 / flex.E_; H_SPR = 24.0; ref = (0, 0, H_SPR + 10)
-up = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, H_SPR, 30, ref) * S_E
-both = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, 0, 30, ref) * S_E + up
+up = flex.spiral_plate(6, 25, 3, gz.SPR_UP[0], gz.SPR_UP[1], gz.SPR_T, H_SPR, 30, ref) * S_E
+both = flex.spiral_plate(6, 25, 3, gz.SPR_LO[0], gz.SPR_LO[1], gz.SPR_T, 0, 30, ref) * S_E + up
+_u0 = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, H_SPR, 30, ref) * S_E; _b0 = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, 0, 30, ref) * S_E + _u0
 kk = lambda K, i: 1 / np.linalg.inv(K)[i, i]
 KB = [kk(both, i) for i in range(6)]; KU_Z = kk(up, 2)
+KB0 = [kk(_b0, i) for i in range(6)]; KU_Z0 = kk(_u0, 2)        # Stand R6 (gedruckt) zum Vergleich
 PULL_OUT = PULL_SHOW                 # Ziehen: nur obere Feder, Stift gleitet in der unteren Nabe
 
 # ------------------------------------------------------------------ Magnete und Sensoren aus dem Modell
@@ -208,7 +210,7 @@ EC = [
     ('Unterbau', f'Eisenklotz Ø{f0(gz.BLOCK_D)}×{f0(gz.BLOCK_H)} (z {f1(gz.Z_BLOCK)}–{f1(gz.Z_BTOP)}). Akku {f0(gz.BAT[0])}×{f0(gz.BAT[1])}×{f0(gz.BAT[2])} im Kasten, Mitte y {f1(gz.BAT_Y)}.'),
     ('', f'XIAO neben dem Akku, hinten an der Wand (z {f1(gz.Z_ANT)}), USB-C {f0(gz.USB_W)}×{f0(gz.USB_H)} nach hinten. Antenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} bei {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}°.'),
     ('Bedienung', f'Ein/Aus-Schiebeschalter (SS-12D00G3) bei {f0(gz.SW_ANG)}°, LED 3 mm mit Lichtleiter Ø3 bei {f0(gz.LED_ANG)}°, beide hinten rechts neben USB-C, z {f0(gz.SW_Z)}.'),
-    ('Federn', f'Zwei Spiralfedern 360°, Arm 1,7×3,0, Abstand {f0(H_SPR)} mm; untere Spirale z {f1(gz.Z_SPR0)}, obere z {f1(DZ + 30)}.'),
+    ('Federn', f'Unten 3 Arme {f0(gz.SPR_LO[0])}°, {f1(gz.SPR_LO[1])}×{f0(gz.SPR_T)} (z {f1(gz.Z_SPR0)}); oben {f0(gz.SPR_UP[0])}°, {f1(gz.SPR_UP[1])}×{f0(gz.SPR_T)} (z {f1(DZ + 30)}); Abstand {f0(H_SPR)} mm. Gegenüber R6: Schieben {KB0[0] / KB[0]:.1f}×, Drehen {KB0[5] / KB[5]:.1f}×, Heben {KU_Z0 / KU_Z:.1f}×, Drücken {KB0[2] / KB[2]:.1f}×, Kippen {KB0[3] / KB[3]:.1f}× weicher.'),
     ('Sensoren', f'3× GY-273 (QMC5883L) auf R{f1(ob.GY273_R)} bei {ANG_TXT}°, Chip z {f1(DZ + ob.Z_SENS)}. Platine Ø{f0(ob.PCB_OD)}/Ø{f0(ob.CARRIER_ID)}.'),
     ('Magnete', f'3× Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} axial auf R{f0(ob.MAG_R)} über den Sensoren, z {f1(DZ + ob.MAG_ZC)} (Abstand {f1(ob.MAG_ZC - ob.Z_SENS)} mm).'),
     ('Knauf', f'Puck mit 1× M3×8 Messing von unten bei {f0(ob.PUCK_ANG)}°/R{f0(ob.PUCK_R)}, Nase in Nut; Madenschraube M2×4 Messing in der Nabe bei 90° (vor dem Puck über den Kragen anziehen).'),
@@ -341,7 +343,7 @@ fig.text(.05, .3, f'Hinweis: Der Kragen (innen R{f0(gz.COLLAR_RI)}) steht {f0(gz
          f'seitlich bleiben dann {f0(gz.COLLAR_RI - ob.KNOB_D / 2)} mm. Der Puckrand liegt 0,5 mm über dem Kragen, wenn ganz gedrückt ist. Ganz gedrückt und zusätzlich über etwa 6° gekippt, kann er den Kragen um bis zu 0,3 mm vor dem Gerüst berühren. Das ist nur eine Ecklage und stört die Funktion nicht.', fontsize=9.5, va='top', linespacing=1.5)
 
 # ------------------------------------------------------------------ Seite 11: Federkennlinien
-fig = new('11  Federkennlinien', f'Balkenmodell, PLA E = 3,5 GPa (±30 %). Gestrichelt: Anschläge aus Seite 10. Ziehen: nur obere Feder, kein Anschlag; '
+fig = new('11  Federkennlinien', f'Balkenmodell, PLA E = 3,5 GPa (±30 %). Grau gestrichelt: gedruckter Stand R6. Gestrichelt: Anschläge aus Seite 10. Ziehen: nur obere Feder, kein Anschlag; '
           f'rote Linie: hier verlässt der Stift die untere Nabe.')
 for i, (nm, u, *_ ) in enumerate(AX):
     ax = fig.add_axes([.06 + (i % 3) * .32, .53 - (i // 3) * .45, .26, .33])
@@ -355,7 +357,9 @@ for i, (nm, u, *_ ) in enumerate(AX):
         y = KB[i] * x; ax.text(.02, .97, f'{KB[i]:.2f} N/mm', transform=ax.transAxes, va='top', fontsize=8, color='#2e7d32')
     else:
         y = KB[i] * np.radians(x); ax.text(.02, .97, f'{KB[i] * math.pi / 180:.1f} Nmm/°', transform=ax.transAxes, va='top', fontsize=8, color='#2e7d32')
-    ax.plot(x, y, color='#2e7d32', lw=2)
+    y0 = np.where(x < 0, KB0[2] * x, KU_Z0 * x) if nm == 'Z' else KB0[i] * (x if u == 'mm' else np.radians(x))
+    ax.plot(x, y0, color='#9e9e9e', lw=1.2, ls='--', label='R6 (gedruckt)')
+    ax.plot(x, y, color='#2e7d32', lw=2, label=VERSION); ax.legend(fontsize=7, loc='lower right')
     for v, s in ((lo, slo), (hi, shi)):
         if s: ax.axvline(v, color='k', ls='--', lw=1)
     ax.axhline(0, color='#999', lw=.6); ax.axvline(0, color='#999', lw=.6); ax.grid(alpha=.3)
