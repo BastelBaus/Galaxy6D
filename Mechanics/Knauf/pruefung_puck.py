@@ -1,22 +1,45 @@
-"""python pruefung_puck.py <ordner aus puck.py>: Überschneidung, Schrauben, Anschlag, Überhänge."""
-import math, sys
+"""python pruefung_puck.py <ordner aus puck.py> [Gerüst.stl]: Passung, Schraube, Anschläge (Spirale z 33, Röhren-Kragen z 35 ab R27), Überhänge."""
+import sys
 import numpy as np, trimesh
 d = sys.argv[1]
-p, f, flat = (trimesh.load(f'{d}/{n}.stl') for n in ('P1_Puck_Lage', 'O4_Vorschlag_Loecher', 'P1_Puck'))
+p, bare, flat = (trimesh.load(f'{d}/{n}.stl') for n in ('P1_Puck_Lage', 'pruef_Puck_ohne_Rippen', 'P1_Puck'))
+f = trimesh.load(sys.argv[2] if len(sys.argv) > 2 else f'{d}/O4_Vorschlag.stl')
 vol = lambda a, b: trimesh.boolean.intersection([a, b]).volume
-print('dicht', p.is_watertight, f.is_watertight, '| Puck∩Gerüst %.3f mm3' % vol(p, f))
-for a in (30, 150, 270):
-    x, y = 21 * math.cos(math.radians(a)), 21 * math.sin(math.radians(a))
-    h = trimesh.creation.cylinder(2.25, 2.5, sections=48); h.apply_translation((x, y, 41.75))
-    s = trimesh.creation.cylinder(1.25, 12, sections=48); s.apply_translation((x, y, 49))
-    print(f'Schraube {a}°: ∩Gerüst {vol(h, f) + vol(s, f):.3f}, ∩Puck {vol(h, p) + vol(s, p):.3f} mm3, Kopf {40.5 - 39:.1f} mm versenkt')
-worst = {}
-for t in np.arange(0, 25.01, 0.5):
-    s, c = np.sin(np.radians(t)), np.cos(np.radians(t))
-    worst[t] = min((p.vertices @ (-np.cos(a) * s, -np.sin(a) * s, c)).min() - (f.vertices @ (-np.cos(a) * s, -np.sin(a) * s, c)).min()
-                   for a in np.radians(np.arange(0, 360, 5)))
-print('Reserve Puck über Gerüst-Anschlag [mm]', {k: round(float(worst[k]), 2) for k in (0, 5, 10, 13.5, 18, 25)}, 'Minimum %.2f' % min(worst.values()))
+
+
+def cyl(r, z0, z1, x=0, y=0):
+    m = trimesh.creation.cylinder(r, z1 - z0, sections=64); m.apply_translation((x, y, (z0 + z1) / 2)); return m
+
+
+print('dicht', p.is_watertight, f.is_watertight, '| ohne Rippen ∩ Gerüst %.3f mm3, Rippen quetschen %.2f mm3' % (vol(bare, f), vol(p, f)))
+s, h = cyl(1.5, 43.5, 55.5, 0, -12), cyl(2.75, 40.5, 43.5, 0, -12)
+mpu = trimesh.creation.box((21.2, 16.4, 3.2)); mpu.apply_translation((0, 0, 48.9))
+print('Schraube+Kopf ∩ Gerüst %.3f, ∩ Puck %.3f, MPU ∩ Puck %.3f' % (vol(s, f) + vol(h, f), vol(s, p) + vol(h, p), vol(mpu, p)))
+key = trimesh.creation.cylinder(0.52, 50, sections=32); key.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, (1, 0, 0))); key.apply_translation((0, 29, 41))
+print('Inbus Madenschraube 90° z41 ∩ Puck %.3f' % vol(key, p))
+for g in (0.5, 1, 2, 3):                                   # Verdrehspiel ohne Rippen (Nase in Nut)
+    r = bare.copy(); r.apply_transform(trimesh.transformations.rotation_matrix(np.radians(g), (0, 0, 1)))
+    print(f'  Verdrehung {g}° ohne Rippen: Kollision {vol(r, f):.2f} mm3')
+
+# 1. nur relative Höhe: Gerüst liegt auf z 33, Puck außerhalb R27 muss über dem 2 mm höheren Kragen bleiben -> Reserve > 2
+res = {}
+for t in np.arange(0, 18.01, 0.5):
+    c, q = np.cos(np.radians(t)), np.sin(np.radians(t))
+    res[t] = min((p.vertices @ (-np.cos(a) * q, -np.sin(a) * q, c)).min() - (f.vertices @ (-np.cos(a) * q, -np.sin(a) * q, c)).min() for a in np.radians(np.arange(0, 360, 5)))
+print('Puckrand über tiefstem Gerüstpunkt [mm]', {k: round(float(res[k]), 2) for k in (0, 5, 10, 13.5, 18)}, '(Kragen braucht > 2)')
+
+
+# 2. Kippanschlag bei reinem Kippen um die Mitte der beiden Federn (z 19,5, Näherung)
+def stop(mesh, collar, zp=19.5):
+    v = mesh.vertices - (0, 0, zp)
+    for t in np.arange(0, 25, 0.1):
+        c, q = np.cos(np.radians(t)), np.sin(np.radians(t))
+        x, z = v[:, 0] * c + v[:, 2] * q, -v[:, 0] * q + v[:, 2] * c + zp
+        r = np.hypot(x, v[:, 1])
+        if (z < 33).any() or (collar and ((z < 35) & (r > 27) & (r < 36.2)).any()): return round(float(t), 1)
+
+
+print('Kippen bis Anschlag: Gerüst auf Spirale %s°, mit Röhren-Kragen Gerüst %s°, Puck %s°' % (stop(f, False), stop(f, True), stop(p, True)))
 n, z = flat.face_normals, flat.triangles_center[:, 2]
-ang = np.degrees(np.arcsin(np.clip(-n[:, 2], -1, 1)))            # 0 = senkrecht, 90 = waagerechte Unterseite
-m = (z > 0.05) & (ang > 0)
-print('Druck auf der Oberseite: Auflage %.0f mm2, größter Überhang %.0f° gegen die Senkrechte' % (flat.area_faces[(z < 0.01)].sum(), ang[m].max()))
+ang = np.degrees(np.arcsin(np.clip(-n[:, 2], -1, 1))); m = (z > 0.05) & (ang > 1)
+print('Druck auf der Oberseite: größter Überhang %.0f° gegen die Senkrechte, Fläche über 50°: %.1f mm2' % (ang[m].max(), flat.area_faces[m & (ang > 50)].sum()))

@@ -1,21 +1,23 @@
 # Griffknauf über dem Knopf-Gerüst
 
-## Gewählt: Puck, einteilig, von unten verschraubt (`puck.py`)
+## Gewählt: Puck, einteilig, eine Schraube von unten (`puck.py`)
 
 ![Montage](puck_montage.png)
 
-- Ø61 × 16, 24,5 cm³, Oberseite geschlossen. 3 × M2,5×12 Messing von unten durch das Gerüst in Einschmelzmuttern
-  M2,5 (höchstens 5 mm lang, Loch Ø3,6 × 5,5) im Puck.
-- **Gerüst:** braucht statt der Mutternlöcher Durchgang Ø2,9 und von unten eine Senkung Ø5,4 × 4 bei R21, 30/150/270°.
-  Im Gerüst V4e umgesetzt; `O4_Vorschlag_Loecher` war der Vorschlag dazu, maßgeblich ist `Gesamtmodell_V4/oberteil.py`.
-- **Montage:** Puck und Gerüst verschrauben, dann zusammen auf den Stift stecken. Demontage umgekehrt: Einheit
-  abziehen und kippen. Dafür brauchen die MPU-Kabel etwa 5 cm Reserve unter dem Stift.
-- **Sicherung nach oben:** Madenschraube M2×4 seitlich im Gerüst, drückt auf eine Fläche des Sechskants. Lage 90°,
-  z 41 (2 mm über der Unterkante), dann bleibt sie unter dem Puckrand (z 41,8) mit Inbus 0,9 erreichbar. Vor dem Puck einsetzen.
-- **Teile:** 3 × M2,5×12 Zylinderkopf, 3 × Einschmelzmutter M2,5, 1 × Madenschraube M2×4, alles Messing (kein Stahl).
+- Ø61 × 15,2, 24,1 cm³, Oberseite geschlossen.
+- **Passung:** Schürze zentriert auf dem Gerüst Ø50 (0,2 mm Luft, 6 Quetschrippen mit 0,1 mm Übermaß). Eine Nase vorne
+  (270°, 6 mm breit) sitzt in einer Nut des Gerüsts und sperrt das Verdrehen, auch mit Quetschrippen. Klemmung noch nicht probegedruckt.
+- **Schraube:** 1 × M3×12 Zylinderkopf von unten bei 270°/R12 in eine Einschmelzmutter M3 im Puck (höchstens 5 mm lang, Loch Ø4,0 × 5,5).
+- **Gerüst:** statt der drei M2,5-Löcher ein Durchgang Ø3,4 mit Senkung Ø6,2 × 4,5 von unten bei 270°/R12, dazu die Nut bei 270°:
+  6,2 breit, bis R23, z 44 bis 51. `O4_Vorschlag` zeigt das; maßgeblich ist `Gesamtmodell_V4/oberteil.py`.
+- **Madenschraube M2×4** (Gerüst, 90°, z 41) bleibt: Die M3 läuft parallel zum Stift und kann ihn nicht klemmen.
+- **Montage:** Puck und Gerüst verschrauben, zusammen auf den Stift stecken, Madenschraube von hinten mit Inbus 0,9 anziehen.
+  Demontage umgekehrt; die MPU-Kabel brauchen dafür etwa 5 cm Reserve unter dem Stift.
+- **Teile:** 1 × M3×12, 1 × Einschmelzmutter M3, 1 × Madenschraube M2×4, alles Messing (kein Stahl).
 - **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 46°.
-- **Geprüft** (`pruefung_puck.py`): keine Überschneidung, bis 25° Kippung setzt immer das Gerüst zuerst auf
-  (Reserve bei 13,5°: 1,6 mm).
+- **Geprüft** (`pruefung_puck.py`): keine Überschneidung außer den Rippen. Der Puckrand (z 42,8) berührt weder Spirale (z 33) noch
+  Röhren-Kragen (z 35, ab R27) vor dem Gerüst. Mit dem Kragen setzt das Gerüst beim Kippen schon bei etwa 9° auf statt bei 13°
+  (Näherung: Kippen um die Mitte zwischen den Federn).
 
 ## Erste Vorschläge (`knauf.py`)
 
