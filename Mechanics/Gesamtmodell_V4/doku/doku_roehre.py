@@ -1,0 +1,396 @@
+"""Galaxy6D Gesamtdoku Röhren-Konzept: alle Bilder, Anschläge, Feder- und Sensorkennlinien aus EINER Quelle
+(gehaeuse_zylinder.py + oberteil.py + spiralfeder.py + Puck-STEP). Alle Maße im Text kommen aus den Parametern.
+
+    python doku_roehre.py [pdf]        Standard: /mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf
+"""
+import os, sys, math, json, subprocess, datetime, textwrap
+os.environ['G6D_VARIANT'] = 'V4e'
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
+for p in (ROOT, os.path.join(ROOT, '..', 'gedruckte_Federn'), os.path.join(ROOT, '..', 'Steifigkeit_6D'), '/mnt/project-files/elektronik/magnetsim'):
+    sys.path.insert(0, p)
+import gehaeuse_zylinder as gz, oberteil as ob
+from build123d import *
+import numpy as np, matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt, matplotlib.image as mpimg
+from matplotlib.patches import Circle, Polygon as MPoly, PathPatch
+from matplotlib.path import Path as MPath
+from matplotlib.backends.backend_pdf import PdfPages
+import flex, magnetsim as ms
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
+VERSION = 'R1'
+try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+except Exception: GIT = '?'
+STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
+f1 = lambda v: f'{v:.1f}'.replace('.', ',')
+f0 = lambda v: f'{v:.0f}'
+
+# ------------------------------------------------------------------ Modell
+P = gz.parts()
+DZ = gz.DZ
+COL = {'Z1': '#90a4ae', 'Z2': '#546e7a', 'Z3': '#616161', 'Z4': '#e0e0e0', 'Z5': '#fdd835', 'Z6': '#00897b', 'Z7': '#ef6c00', 'Z8': '#ff9800',
+       'Z9': '#cfcfcf', 'Z10': '#2e7d32', 'Z11': '#bdbdbd', 'Z12': '#ff9800', 'Z13': '#555555', 'Z14': '#777777', 'Z15': '#90caf9',
+       'Z16': '#6a1b9a', 'Z17': '#e91e63', 'Z18': '#283593', 'Z19': '#c62828', 'Z20': '#b39ddb'}
+LABEL = {'Z1': 'Röhre', 'Z2': 'Gewindedeckel', 'Z3': 'Eisenklotz', 'Z4': 'Einsatz', 'Z5': 'Akku', 'Z6': 'XIAO', 'Z7': 'Antenne', 'Z8': 'untere Spirale',
+         'Z9': 'Ring unten', 'Z10': 'Sensorplatine', 'Z11': 'Ring oben', 'Z12': 'obere Spirale', 'Z13': 'Stift', 'Z14': 'Hülse', 'Z15': 'Knopf-Gerüst',
+         'Z16': 'MPU', 'Z17': 'Litzen', 'Z18': 'GY-273', 'Z19': 'Magnet', 'Z20': 'Puck'}
+key = lambda n: n.split('_')[0]
+col = lambda n: COL[key(n)]
+bb = {n: s.bounding_box() for n, s in P.items()}
+zr = lambda keys: (min(bb[n].min.Z for n in P if key(n) in keys), max(bb[n].max.Z for n in P if key(n) in keys))
+
+# Kollisionen (gewollt: Quetschrippen Puck/Gerüst)
+EXPECTED = {('Z15', 'Z20')}
+coll, expected = [], []
+names = list(P)
+for i in range(len(names)):
+    for j in range(i + 1, len(names)):
+        a, b = bb[names[i]], bb[names[j]]
+        if a.max.X < b.min.X or b.max.X < a.min.X or a.max.Y < b.min.Y or b.max.Y < a.min.Y or a.max.Z < b.min.Z or b.max.Z < a.min.Z: continue
+        try: v = (P[names[i]] & P[names[j]]).volume
+        except Exception: v = 0
+        if v > 0.01:
+            (expected if (key(names[i]), key(names[j])) in EXPECTED else coll).append((names[i], names[j], round(v, 2)))
+print('Kollisionen', coll, 'gewollt', expected, flush=True)
+
+# ------------------------------------------------------------------ Anschläge (Starrkörper Knopf gegen feste Teile)
+MOV = ['Z13', 'Z14', 'Z15', 'Z16', 'Z19', 'Z20']
+PIV = DZ + 19.5                     # Kipp-/Drehpunkt: Mitte zwischen den Federebenen
+SPR_RIM_R = 24.0                    # Spiralen: nur der Teil außerhalb R24 gilt als fest
+mov = [(n, s) for n, s in P.items() if key(n) in MOV]
+fix = [(n, s) for n, s in P.items() if key(n) not in MOV + ['Z8', 'Z12']]
+fix += [(n + '_Rand', P[n] - gz.cyl(SPR_RIM_R, 200, -50)) for n in ('Z8_Spirale_unten', 'Z12_Spirale_oben')]
+fbb = [(n, s, s.bounding_box()) for n, s in fix]
+
+
+def pose_loc(q):
+    """q = (x, y, z, rx, ry, rz) in mm / Grad -> Location (Drehung um PIV)."""
+    return Pos(q[0], q[1], q[2]) * Pos(0, 0, PIV) * Rot(q[3], q[4], q[5]) * Pos(0, 0, -PIV)
+
+
+def hit(q):
+    L = pose_loc(q)
+    for n, m in mov:
+        mm = L * m; bm = mm.bounding_box()
+        for fn, f, bf in fbb:
+            if bm.max.X < bf.min.X or bf.max.X < bm.min.X or bm.max.Y < bf.min.Y or bf.max.Y < bm.min.Y or bm.max.Z < bf.min.Z or bf.max.Z < bm.min.Z: continue
+            try: v = (mm & f).volume
+            except Exception: v = 0
+            if v > 0.005 and not (key(n) == 'Z20' and fn.startswith('Z15')): return (LABEL[key(n)], LABEL[key(fn)])
+    return None
+
+
+AX = [('X', 'mm', .5, 12), ('Y', 'mm', .5, 12), ('Z', 'mm', .5, 10), ('Roll', '°', 1, 25), ('Pitch', '°', 1, 25), ('Yaw', '°', 2, 30)]
+STOP = {}
+for k, (nm, u, step, smax) in enumerate(AX):
+    for sg in (-1, 1):
+        q = np.zeros(6); s = 0; h = None
+        while s < smax:
+            q[k] = sg * (s + step); h = hit(q)
+            if h: break
+            s += step
+        lo, hi = s, s + step
+        if h:
+            for _ in range(5):
+                m = (lo + hi) / 2; q[k] = sg * m
+                if hit(q): hi = m
+                else: lo = m
+        STOP[(nm, sg)] = (round(lo, 2), h)
+        print('Anschlag', nm, sg, STOP[(nm, sg)], flush=True)
+PULL_SHOW = 4.0      # Ziehen hat keinen festen Anschlag; Diagramme bis hier
+YAW_SHOW = 15.0
+def rng(nm, sg):
+    s, h = STOP[(nm, sg)]
+    if h: return sg * s, True
+    return sg * (PULL_SHOW if nm == 'Z' else YAW_SHOW if nm == 'Yaw' else s), False
+
+# ------------------------------------------------------------------ Federn (Balkenmodell wie Steifigkeit_6D)
+S_E = 3500.0 / flex.E_; H_SPR = 24.0; ref = (0, 0, H_SPR + 10)
+up = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, H_SPR, 30, ref) * S_E
+both = flex.spiral_plate(6, 25, 3, 360, 1.7, 3.0, 0, 30, ref) * S_E + up
+kk = lambda K, i: 1 / np.linalg.inv(K)[i, i]
+KB = [kk(both, i) for i in range(6)]; KU_Z = kk(up, 2)
+PULL_FREE = gz.STEM_EXT               # bis hier nur obere Feder, dann Flansch an der unteren Nabe
+
+# ------------------------------------------------------------------ Magnete und Sensoren aus dem Modell
+mag_cfg = dict(ms.DEFAULT); mag_cfg['magnet'] = dict(d=ob.MAG_D, h=ob.MAG_H, Br=1.3)
+mag_cfg['pivot'] = [0, 0, PIV]
+MAG_FLIP = ms.DEFAULT['magnets']['flip']
+mags = [(np.array([*ob.polar(ob.MAG_R, a), DZ + ob.MAG_ZC]), ms.moment(mag_cfg['magnet']) * f * np.array([0, 0, 1.0])) for a, f in zip(ob.GY273_ANG, MAG_FLIP)]
+SEN = []
+for a in ob.GY273_ANG:
+    t = math.radians(a)
+    pos = ob.local(0.75, 0, a, DZ + ob.Z_SENS).position
+    SEN.append((a, np.array([pos.X, pos.Y, pos.Z]), np.array([[-math.sin(t), math.cos(t), 0], [math.cos(t), math.sin(t), 0], [0, 0, 1.0]])))
+
+
+def read9(q):
+    t = np.array(q[:3], float); R = ms.rot(*np.radians(q[3:]))
+    piv = np.array([0, 0, PIV])
+    out = []
+    for a, p, M in SEN:
+        B = sum(ms.field(R @ (pm - piv) + piv + t, R @ mv, p) for pm, mv in mags)
+        out.append(M @ B)
+    return np.concatenate(out)
+
+
+SWEEP = {}
+for k, (nm, u, *_ ) in enumerate(AX):
+    lo, _ = rng(nm, -1); hi, _ = rng(nm, 1)
+    x = np.linspace(lo, hi, 121); q = np.zeros(6)
+    SWEEP[nm] = (x, np.array([read9(np.r_[q[:k], v, q[k + 1:]]) for v in x]))
+BMAX = max(np.abs(v[1]).max() for v in SWEEP.values())
+BREST = read9(np.zeros(6))
+# gemeinsame Eckpunkte (alle Anschläge kombiniert) für das absolute Maximum
+corner = 0
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        for st in (-1, 1):
+            q = [rng('X', sx)[0] * .7, 0, rng('Z', sz)[0], 0, rng('Pitch', st)[0] * .7, 0]
+            corner = max(corner, np.abs(read9(q)).max())
+print('Bmax', BMAX, 'Ecken', corner, flush=True)
+
+# ------------------------------------------------------------------ Zeichenhilfen
+def fill(ax, s, c, pl, pr, lw=.35):
+    """Schnittflächen mit echten Löchern zeichnen (Löcher bleiben durchsichtig)."""
+    try: sec = section(s, pl)
+    except Exception: return
+    for f in sec.faces():
+        verts, codes = [], []
+        for w, n in [(f.outer_wire(), 240)] + [(w, 120) for w in f.inner_wires()]:
+            p = [pr(tuple(v)) for v in w.positions(np.linspace(0, 1, n))]
+            verts += p + [p[0]]; codes += [MPath.MOVETO] + [MPath.LINETO] * (len(p) - 1) + [MPath.CLOSEPOLY]
+        ax.add_patch(PathPatch(MPath(verts, codes), fc=c, ec='k', lw=lw))
+def vplane(deg):
+    t = math.radians(deg); ux = (math.cos(t), math.sin(t))
+    return Plane(origin=(0, 0, 0), x_dir=(ux[0], ux[1], 0), z_dir=(-ux[1], ux[0], 0)), (lambda p: (p[0] * ux[0] + p[1] * ux[1], p[2]))
+def hplane(z): return Plane.XY.offset(z), (lambda p: (p[0], p[1]))
+def dname(a): return {90: 'HINTEN (USB-C)', 270: 'VORNE'}.get(round(a) % 360, f'{round(a) % 360}°')
+ZMAX = max(b.max.Z for b in bb.values())
+def sect(ax, deg, title, keys=None, ylim=None):
+    pl, pr = vplane(deg)
+    for n, s in P.items():
+        if keys is None or key(n) in keys: fill(ax, s, col(n), pl, pr)
+    ax.set_aspect('equal'); ax.set_xlim(-39, 39); ax.set_ylim(*(ylim or (-3, ZMAX + 3))); ax.grid(alpha=.2); ax.set_title(title, fontsize=10)
+    y0 = ax.get_ylim()[0] + 1
+    ax.text(-38, y0, '← ' + dname(deg + 180), fontsize=8.5, weight='bold'); ax.text(38, y0, dname(deg) + ' →', fontsize=8.5, weight='bold', ha='right')
+def top_labels(ax, y=35.5):
+    ax.text(0, y, 'HINTEN (USB-C)', ha='center', fontsize=7.5, weight='bold'); ax.text(0, -y - 3, 'VORNE', ha='center', fontsize=7.5, weight='bold')
+def plan(ax, z, keys=None, lim=38):
+    order = list(P) if keys is None else [n for k in keys for n in P if key(n) == k]
+    for n in order:
+        if bb[n].min.Z <= z <= bb[n].max.Z: fill(ax, P[n], col(n), *hplane(z))
+    ax.set_aspect('equal'); ax.set_xlim(-lim, lim); ax.set_ylim(-lim - 3, lim); ax.grid(alpha=.15)
+A4 = (11.69, 8.27); PAGES = []
+def new(title, sub='', size=A4):
+    fig = plt.figure(figsize=size)
+    fig.suptitle(title, fontsize=14, weight='bold', x=.02, ha='left', y=.985)
+    if sub: sub = '\n'.join(textwrap.fill(p, int(190 * size[0] / 11.69)) for p in sub.split('\n')); fig.text(.02, .945, sub, fontsize=9, ha='left', va='top', color='#222', linespacing=1.45)
+    fig.text(.98, .008, STAND, ha='right', fontsize=7, color='#777')
+    PAGES.append(fig); return fig
+
+# ------------------------------------------------------------------ Kennzahlen (für Texte)
+Z_KNOB = DZ + ob.Z_KNOB; Z_KNOB_TOP = Z_KNOB + ob.KNOB_H
+Z_PUCK0, Z_PUCK1 = zr(['Z20']) if any(key(n) == 'Z20' for n in P) else (Z_KNOB_TOP, Z_KNOB_TOP)
+d = lambda a, b: P[a].distance_to(P[b])
+D_ANT_BAT = d('Z7_Antenne', 'Z5_Akku_Bauraum'); D_ANT_BLK = d('Z7_Antenne', 'Z3_Eisenklotz_D60x12'); D_ANT_XIAO = d('Z7_Antenne', 'Z6_XIAO')
+D_LITZ_XIAO = d('Z17_Litzen', 'Z6_XIAO'); D_LITZ_ANT = d('Z17_Litzen', 'Z7_Antenne'); D_LITZ_BAT = d('Z17_Litzen', 'Z5_Akku_Bauraum')
+s_push, h_push = STOP[('Z', -1)]; s_tilt, h_tilt = STOP[('Roll', 1)]; s_x, h_x = STOP[('X', 1)]; s_y, _ = STOP[('Y', 1)]
+TILT_DEG = s_tilt
+RIB_TXT = '/'.join(f0(a) for a in gz.RIB_ANG)
+ANG_TXT = '/'.join(f0(a) for a in ob.GY273_ANG)
+EC = [
+    ('Gehäuse', f'Röhre Ø{f1(gz.OD)}, Wand {f1(gz.WALL)}, Höhe {f1(gz.Z_TOP)} bis Kragen; Kragen innen R{f0(gz.COLLAR_RI)}. Gewindedeckel unten (Außengewinde, Zone {f0(gz.THREAD_H)} mm).'),
+    ('Höhen', f'Knopf-Gerüst Oberkante z {f1(Z_KNOB_TOP)}, Puck z {f1(Z_PUCK0)}–{f1(Z_PUCK1)} (Gesamthöhe {f1(Z_PUCK1)} mm).'),
+    ('Lage', f'Vorne = 270°, hinten = 90° (USB-C). Führungsrippen bei {RIB_TXT}° (nur eine Einbaulage).'),
+    ('Unterbau', f'Eisenklotz Ø{f0(gz.BLOCK_D)}×{f0(gz.BLOCK_H)} (z {f1(gz.Z_BLOCK)}–{f1(gz.Z_BTOP)}). Akku {f0(gz.BAT[0])}×{f0(gz.BAT[1])}×{f0(gz.BAT[2])} im Kasten, Mitte y {f1(gz.BAT_Y)}.'),
+    ('', f'XIAO neben dem Akku, hinten an der Wand (z {f1(gz.Z_ANT)}), USB-C {f0(gz.USB_W)}×{f0(gz.USB_H)} nach hinten. Antenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} bei {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}°.'),
+    ('Federn', f'Zwei Spiralfedern 360°, Arm 1,7×3,0, Abstand {f0(H_SPR)} mm; untere Spirale z {f1(gz.Z_SPR0)}, obere z {f1(DZ + 30)}.'),
+    ('Sensoren', f'3× GY-273 (QMC5883L) auf R{f1(ob.GY273_R)} bei {ANG_TXT}°, Chip z {f1(DZ + ob.Z_SENS)}. Platine Ø{f0(ob.PCB_OD)}/Ø{f0(ob.CARRIER_ID)}.'),
+    ('Magnete', f'3× Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} axial auf R{f0(ob.MAG_R)} über den Sensoren, z {f1(DZ + ob.MAG_ZC)} (Abstand {f1(ob.MAG_ZC - ob.Z_SENS)} mm).'),
+    ('Knauf', f'Puck mit 1× M3×12 Messing von unten bei {f0(ob.PUCK_ANG)}°/R{f0(ob.PUCK_R)}, Nase in Nut; Madenschraube M2×4 Messing bei 90° auf dem Stift.'),
+    ('Anschläge', f'Drücken {f1(s_push)} mm ({h_push[0]} auf {h_push[1]}). Kippen ±{f1(TILT_DEG)}° ({STOP[("Roll", 1)][1][0]} auf {STOP[("Roll", 1)][1][1]}).'),
+    ('', f'Seitlich ±{f1(s_x)} mm (X) / ±{f1(s_y)} mm (Y): {h_x[0]} an {h_x[1]}. Drehen (Yaw) und Ziehen: kein fester Anschlag.'),
+    ('Ziehen', f'Bis {f0(PULL_FREE)} mm nur obere Feder ({KU_Z:.2f} N/mm), danach nimmt der Flansch die untere Feder mit ({KB[2]:.2f} N/mm). Kein fester Anschlag.'),
+    ('Magnetfeld', f'max. {BMAX:.1f} G je Achse über alle Einzelachsen, {corner:.1f} G in kombinierten Ecklagen (Messbereich ±8 G). Ohne Eisenklotz und Erdfeld gerechnet.'),
+    ('Prüfung', ('Kollisionsprüfung aller Teile: keine Überschneidung' if not coll else f'KOLLISIONEN: {coll}') + (f' (Quetschrippen Puck/Gerüst {expected[0][2]} mm³ gewollt).' if expected else '.')),
+]
+# ------------------------------------------------------------------ Seite 1: Deckblatt + Eckdaten
+fig = new(f'Galaxy6D – Gesamtdoku Röhren-Konzept {VERSION}', 'Ein Stand für alles: Bilder, Anschläge, Feder- und Sensorkennlinien werden bei jedem Lauf aus demselben CAD-Modell gerechnet '
+          '(gehaeuse_zylinder.py, oberteil.py, Puck-STEP).\nz = Höhe ab Unterkante Deckel. Blick von oben: hinten (USB-C) oben im Bild.')
+y = .84
+for t, txt in EC:
+    fig.text(.04, y, t, fontsize=10, weight='bold'); fig.text(.15, y, txt, fontsize=9.5); y -= .036
+fig.text(.04, y - .02, 'Inhalt', fontsize=10, weight='bold')
+TOC = ['2 Gesamtschnitte', '3 Draufsichten Unterbau und Deckel', '4 Kabelweg Sensorplatine', '5 Antenne', '6 Sensorebene', '7 Knopf, MPU, Magnete, Puck',
+       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)']
+for i, t in enumerate(TOC): fig.text(.15 + (i // 7) * .3, y - .02 - (i % 7) * .03, t, fontsize=9.5)
+
+# ------------------------------------------------------------------ Seite 2: Gesamtschnitte
+fig = new('2  Gesamtschnitte', f'Außen nur Röhre und Gewindedeckel. Alle Teile von unten eingeschoben, der Deckel spannt den Stapel gegen den Kragen. XIAO neben dem Akku. '
+          f'Knopf-Gerüst {f1(s_push)} mm über der oberen Spirale (= Druckweg).')
+a = fig.add_axes([.04, .05, .45, .84]); b = fig.add_axes([.52, .05, .45, .84])
+sect(a, 90, 'Schnitt vorne/hinten (270°/90°)'); sect(b, 0, f'Schnitt 180°/0°: Führungsrippe bei 0°')
+for n, z in [('Z2', 1.5), ('Z3', 8.5), ('Z5', 19.5), ('Z8', gz.Z_SPR0 + 1.5), ('Z10', DZ + ob.Z_CARRIER + .8), ('Z11', DZ + 22), ('Z12', DZ + 31.5), ('Z15', Z_KNOB + 4), ('Z20', Z_PUCK1 - 3)]:
+    a.text(-38.5, z, LABEL[n], fontsize=6.5, va='center', bbox=dict(fc='w', ec='none', alpha=.75, pad=.4))
+a.annotate('USB-C', (34, gz.Z_ANT + 2), (22, 8), fontsize=7, arrowprops=dict(arrowstyle='->', lw=.6))
+a.annotate('XIAO', (5, gz.Z_ANT + 1), (8, 30), fontsize=7, arrowprops=dict(arrowstyle='->', lw=.6))
+b.annotate('Rippe', (33.5, 40), (20, 30), fontsize=7, arrowprops=dict(arrowstyle='->', lw=.6))
+
+# ------------------------------------------------------------------ Seite 3: Draufsichten
+fig = new('3  Draufsichten Unterbau und Deckel', f'Akku im Kasten, XIAO hinten an der Wand (USB-C nach hinten), Antenne in der Nut der Einsatzwand bei {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}°. '
+          f'Rippen bei {RIB_TXT}°, Nuten in allen Einlegeteilen.')
+for i, (z, t) in enumerate([(gz.Z_ANT + 1.5, f'Akku/XIAO-Ebene (z {f1(gz.Z_ANT + 1.5)})'), (gz.Z_LIP - .3, f'Oberkante Akkukasten (z {f1(gz.Z_LIP - .3)})'), (1.0, 'Deckel (z 1, von oben)')]):
+    ax = fig.add_axes([.02 + i * .33, .08, .31, .8]); plan(ax, z); ax.set_title(t, fontsize=10); top_labels(ax); ax.set_xticks([]); ax.set_yticks([])
+    if i == 0:
+        ax.text(-36, -36, f'Antenne bei {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}°', fontsize=7, color='#ef6c00')
+
+# ------------------------------------------------------------------ Seite 4: Kabelweg
+fig = new('4  Kabelweg Sensorplatine', f'Litzenbündel Ø{f1(ob.CABLE_IN_D)} (VCC, GND, SDA, SCL1–3) bei {f0(ob.CABLE_IN_ANG)}°, R{f1(ob.CABLE_IN_R)}: von der Platinenunterseite senkrecht durch die Aussparungen '
+          f'in Ring unten und unterer Spirale bis über den Akkukasten, dann zum XIAO.\nAbstände: XIAO {f1(D_LITZ_XIAO)} mm, Antenne {f1(D_LITZ_ANT)} mm, Akku {f1(D_LITZ_BAT)} mm. Kein Kanal in der Wand.')
+a = fig.add_axes([.03, .05, .45, .84]); sect(a, ob.CABLE_IN_ANG, f'Schnitt {f0(ob.CABLE_IN_ANG + 180)}°/{f0(ob.CABLE_IN_ANG)}° durch das Bündel (pink)', ylim=(-3, Z_KNOB + 2))
+b = fig.add_axes([.52, .05, .45, .84]); plan(b, gz.Z_SPR0 + 1.5); top_labels(b)
+x, y = ob.polar(ob.CABLE_IN_R, ob.CABLE_IN_ANG); b.add_patch(Circle((x, y), ob.CABLE_IN_D / 2, fc='#e91e63', ec='k', zorder=5))
+fill(b, P['Z6_XIAO'], '#00897b', *hplane(gz.Z_ANT + .6)); b.text(0, 22, 'XIAO (darunter)', ha='center', fontsize=7, color='#004d40')
+b.annotate('Litzen', (x, y), (x - 12, y + 10), fontsize=8, arrowprops=dict(arrowstyle='->', lw=.6))
+b.set_title(f'Draufsicht untere Spirale (z {f1(gz.Z_SPR0 + 1.5)})', fontsize=10)
+
+# ------------------------------------------------------------------ Seite 5: Antenne
+fig = new('5  Antenne', f'Folienantenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} in der Nut der Einsatzwand auf R{f1(gz.ANT_R)}, {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}° (Mitte {f0(gz.ANT_MID)}°), z {f1(gz.Z_ANT)}–{f1(gz.Z_ANT + gz.ANT_H)}.\n'
+          f'Abstände: Akku {f1(D_ANT_BAT)} mm, Eisenklotz {f1(D_ANT_BLK)} mm, XIAO {f1(D_ANT_XIAO)} mm. Außen nur Kunststoff (Röhre {f1(gz.WALL)} mm).')
+a = fig.add_axes([.03, .06, .45, .83]); plan(a, gz.Z_ANT + gz.ANT_H / 2); top_labels(a); a.set_title(f'Draufsicht z {f1(gz.Z_ANT + gz.ANT_H / 2)}', fontsize=10)
+b = fig.add_axes([.52, .06, .45, .83]); sect(b, gz.ANT_MID, f'Schnitt {f0((gz.ANT_MID + 180) % 360)}°/{f0(gz.ANT_MID)}° (Antennenmitte)', ylim=(-3, gz.Z_SPR0 + 12))
+
+# ------------------------------------------------------------------ Seite 6: Sensorebene
+zz = DZ + ob.Z_SPLIT + .8
+fig = new('6  Sensorebene', f'Platine liegt in der Stufe von Ring unten (z {f1(DZ + ob.Z_CARRIER)}–{f1(DZ + ob.Z_SPLIT)}) und wird vom Ring oben geklemmt. '
+          f'Module in Einzeltaschen. Magnete (rot gestrichelt) genau über den Chips, {f1(ob.MAG_ZC - ob.Z_SENS)} mm höher.')
+a = fig.add_axes([.03, .06, .45, .83]); sect(a, 90, 'Schnitt 270°/90° (Ausschnitt)', ylim=(gz.Z_SPR0 - 3, Z_PUCK1 + 2))
+b = fig.add_axes([.52, .06, .45, .83]); plan(b, zz, keys=['Z1', 'Z11']); fill(b, P['Z10_Sensorplatine'], '#2e7d32', *hplane(DZ + ob.Z_CARRIER + .8))
+plan(b, zz, keys=['Z13', 'Z18'])
+for a_, p, M in SEN:
+    mx, my = ob.polar(ob.MAG_R, a_); b.add_patch(Circle((mx, my), ob.MAG_D / 2, fc='none', ec='#c62828', ls='--', lw=1.2, zorder=6))
+    b.plot(p[0], p[1], 'w+', ms=8, zorder=7)
+    b.annotate('', (p[0] + 5 * M[0, 0], p[1] + 5 * M[0, 1]), (p[0], p[1]), arrowprops=dict(arrowstyle='->', color='y', lw=1.2), zorder=8)
+    b.annotate('', (p[0] + 5 * M[1, 0], p[1] + 5 * M[1, 1]), (p[0], p[1]), arrowprops=dict(arrowstyle='->', color='c', lw=1.2), zorder=8)
+    b.text(p[0] * .62, p[1] * .62, f'S{a_}', ha='center', va='center', fontsize=8, weight='bold')
+x, y = ob.polar(ob.CABLE_IN_R, ob.CABLE_IN_ANG); b.add_patch(Circle((x, y), ob.CABLE_IN_D / 2, fc='#e91e63', ec='k', zorder=5))
+top_labels(b); b.set_title(f'Draufsicht Sensorebene z {f1(zz)}. Pfeile: Sensorachse x (gelb, tangential), y (cyan, radial)', fontsize=9)
+
+# ------------------------------------------------------------------ Seite 7: Knopf
+fig = new('7  Knopf, MPU, Magnete, Puck', f'Knopf-Gerüst Ø{f0(ob.KNOB_D)}×{f0(ob.KNOB_H)} (z {f1(Z_KNOB)}–{f1(Z_KNOB_TOP)}), MPU GY-521 in Tasche oben, Litzen durch den Stift Ø{f1(ob.BORE)}. '
+          f'Magnete von oben eingeklebt. Puck mit einer M3 von unten bei {f0(ob.PUCK_ANG)}°, Nase in der Nut.')
+a = fig.add_axes([.03, .06, .45, .83]); plan(a, Z_KNOB_TOP - 1, keys=['Z15', 'Z16', 'Z19'])
+g = P['Z16_GY521']; fill(a, g, '#6a1b9a', *hplane((bb['Z16_GY521'].min.Z + bb['Z16_GY521'].max.Z) / 2))
+for a_ in ob.GY273_ANG:
+    c = [ob.local(u, v, a_, 0).position for u, v in ((-9.25, -6.75), (9.25, -6.75), (9.25, 6.75), (-9.25, 6.75))]
+    a.add_patch(MPoly([(p.X, p.Y) for p in c], closed=True, fill=False, ec='#283593', ls='--', lw=1.2))
+    mx, my = ob.polar(ob.MAG_R, a_); a.add_patch(Circle((mx, my), ob.MAG_D / 2, fc='#c62828', ec='k', zorder=5))
+px, py = ob.polar(ob.PUCK_R, ob.PUCK_ANG); a.add_patch(Circle((px, py), ob.PUCK_SCREW_D / 2, fc='none', ec='k', lw=1.2)); a.text(px + 3, py, 'M3', fontsize=7, va='center')
+a.add_patch(Circle((0, 0), gz.R_OUT, fill=False, ec='#999', ls=':')); top_labels(a)
+a.set_title(f'Draufsicht Gerüst (z {f1(Z_KNOB_TOP - 1)}), Sensoren gestrichelt, Röhre punktiert', fontsize=9)
+b = fig.add_axes([.52, .06, .45, .83]); sect(b, ob.PUCK_ANG, f'Schnitt durch die Puck-Schraube ({f0(ob.PUCK_ANG)}°)', ylim=(DZ + 28, Z_PUCK1 + 3))
+
+# ------------------------------------------------------------------ Seite 8: Explosion
+ORDER = [('1 Röhre (kopfüber)', ['Z1']), ('2 obere Spirale', ['Z12']), ('3 Ring oben', ['Z11']), ('4 Sensorplatine + 3× GY-273 + Litzen', ['Z10', 'Z18', 'Z17']), ('5 Ring unten', ['Z9']),
+         ('6 Stift (von unten)', ['Z13']), ('7 untere Spirale', ['Z8']), ('8 Einsatz + XIAO + Antenne', ['Z4', 'Z6', 'Z7']), ('9 Akku', ['Z5']), ('10 Eisenklotz', ['Z3']),
+         ('11 Gewindedeckel', ['Z2']), ('12 Hülse, Knopf-Gerüst, MPU, Magnete (von oben)', ['Z14', 'Z15', 'Z16', 'Z19']), ('13 Puck, M3 von unten', ['Z20'])]
+fig = new('8  Explosion in Montagereihenfolge', 'Röhre kopfüber hinlegen, 2–11 der Reihe nach von unten einschieben (Rippen in die Nuten), Deckel zuschrauben. Umdrehen, 12 aufsetzen '
+          '(Madenschraube), 13 Puck aufstecken und mit der M3 verschrauben.', size=(8.27, 11.69))
+ax = fig.add_axes([.02, .02, .96, .9]); pl, pr = vplane(90); top = -1e9; gap = 4
+order_z = [ORDER[i] for i in (10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 12)]
+for lab, keys in order_z:
+    z0, z1 = zr(keys)
+    if keys == ['Z1']: z0, z1 = 0, gz.Z_TOP
+    off = max(0, top + gap - z0)
+    for n, s in P.items():
+        if key(n) in keys: fill(ax, s, col(n), pl, lambda p, o=off: (pr(p)[0], pr(p)[1] + o))
+    ax.text(40, (z0 + z1) / 2 + off, f'{lab}\nz {f1(z0)}–{f1(z1)}', fontsize=7.5, va='center'); top = z1 + off
+ax.set_aspect('equal'); ax.set_xlim(-38, 100); ax.set_ylim(-3, top + 3); ax.axis('off')
+ax.text(-37, -2, '← VORNE', fontsize=8, weight='bold'); ax.text(37, -2, 'HINTEN →', fontsize=8, weight='bold', ha='right')
+
+# ------------------------------------------------------------------ Seite 9: Ebenen
+LAY = [('Deckel', ['Z2'], 1.0), ('Eisenklotz', ['Z3'], 8.5), ('Akku/XIAO/Antenne', ['Z4', 'Z5', 'Z6', 'Z7', 'Z1'], gz.Z_ANT + 1.5), ('Akkukasten oben', ['Z4', 'Z5', 'Z7', 'Z1', 'Z17'], gz.Z_LIP - .3),
+       ('untere Spirale', ['Z8', 'Z13', 'Z17', 'Z1'], gz.Z_SPR0 + 1.5), ('Ring unten', ['Z9', 'Z13', 'Z17', 'Z1'], DZ + ob.Z_SPACER0 + 2), ('Sensorplatine', ['Z10', 'Z9', 'Z13', 'Z1'], DZ + ob.Z_CARRIER + .8),
+       ('GY-273 + Ring oben', ['Z18', 'Z11', 'Z13', 'Z1'], zz), ('Ring oben', ['Z11', 'Z13', 'Z1'], DZ + 25), ('obere Spirale', ['Z12', 'Z13', 'Z1'], DZ + 31.5), ('Kragen + Hülse', ['Z1', 'Z14', 'Z13'], gz.Z_TOP - 1),
+       ('Knopf-Gerüst unten', ['Z15', 'Z13'], Z_KNOB + 2), ('Gerüst + Magnete', ['Z20', 'Z15', 'Z19'], DZ + ob.MAG_ZC + .37), ('MPU + Puck', ['Z20', 'Z15', 'Z16'], bb['Z16_GY521'].min.Z + .53),
+       ('Puck oben', ['Z20'], Z_PUCK1 - 2)]
+fig = new('9  Alle Ebenen von oben', 'Waagerechte Schnitte durch das montierte Gerät, von unten nach oben. Hinten (USB-C) oben im Bild.', size=(11.69, 9.5))
+for i, (t, keys, z) in enumerate(LAY):
+    ax = fig.add_axes([.01 + (i % 5) * .198, .64 - (i // 5) * .305, .19, .25]); plan(ax, z, keys, lim=37)
+    ax.set_xticks([]); ax.set_yticks([]); ax.set_title(f'{t}\nz {f1(z)}', fontsize=7.5); ax.text(0, -39, 'vorne', ha='center', fontsize=6); ax.text(0, 33.5, 'hinten', ha='center', fontsize=6)
+
+# ------------------------------------------------------------------ Seite 10: Anschläge
+fig = new('10  Anschläge', f'Knopf als starrer Körper (Stift, Hülse, Gerüst, MPU, Magnete, Puck) gegen alle festen Teile; Drehung um z {f1(PIV)} (Mitte zwischen den Federn). '
+          f'Von den Spiralen zählt nur der Teil außerhalb R{f0(SPR_RIM_R)} als fest.')
+rows = []
+for nm, u, *_ in AX:
+    for sg in (-1, 1):
+        s, h = STOP[(nm, sg)]
+        lab = {('Z', -1): 'Drücken', ('Z', 1): 'Ziehen'}.get((nm, sg), f'{nm} {"−" if sg < 0 else "+"}')
+        rows.append([lab, (f'{f1(s)} {u}' if h else f'kein (≥ {f1(s)} {u} geprüft)'), (f'{h[0]} an {h[1]}' if h else ('Flansch nimmt ab 2 mm die untere Feder mit' if nm == 'Z' else '–'))])
+ax = fig.add_axes([.05, .38, .9, .5]); ax.axis('off')
+tb = ax.table(cellText=rows, colLabels=['Richtung', 'Anschlag', 'berührt'], loc='upper left', colWidths=[.2, .25, .55]); tb.auto_set_font_size(False); tb.set_fontsize(9.5); tb.scale(1, 1.45)
+fig.text(.05, .3, f'Hinweis: Der Kragen (innen R{f0(gz.COLLAR_RI)}) steht {f0(gz.COLLAR_T)} mm über der oberen Spirale. Beim Kippen setzt das Gerüst deshalb schon bei {f1(TILT_DEG)}° auf dem Kragen auf '
+         f'(auf der Spirale wären es ca. {math.degrees(math.atan(s_push / (ob.KNOB_D / 2))):.0f}°).\nAb ca. {f0(s_push - gz.COLLAR_T)} mm Drücken taucht das Gerüst in den Kragen ein, '
+         f'seitlich bleiben dann {f0(gz.COLLAR_RI - ob.KNOB_D / 2)} mm. Der Puck berührt den Kragen nie vor dem Gerüst.', fontsize=9.5, va='top', linespacing=1.5)
+
+# ------------------------------------------------------------------ Seite 11: Federkennlinien
+fig = new('11  Federkennlinien', f'Balkenmodell, PLA E = 3,5 GPa (±30 %). Gestrichelt: Anschläge aus Seite 10. Ziehen: bis {f0(PULL_FREE)} mm nur obere Feder, dann nimmt der Flansch '
+          f'die untere Feder mit (rote Linie) – das ist kein fester Anschlag.')
+for i, (nm, u, *_ ) in enumerate(AX):
+    ax = fig.add_axes([.06 + (i % 3) * .32, .53 - (i // 3) * .45, .26, .33])
+    lo, slo = rng(nm, -1); hi, shi = rng(nm, 1)
+    x = np.linspace(lo, hi, 300)
+    if nm == 'Z':
+        y = np.where(x < 0, KB[2] * x, np.where(x <= PULL_FREE, KU_Z * x, KU_Z * PULL_FREE + KB[2] * (x - PULL_FREE)))
+        ax.axvline(PULL_FREE, color='#c62828', ls=':', lw=1)
+        ax.text(.02, .97, f'Drücken {KB[2]:.2f} N/mm\nZiehen 0–{f0(PULL_FREE)} mm {KU_Z:.2f} N/mm\nZiehen > {f0(PULL_FREE)} mm {KB[2]:.2f} N/mm', transform=ax.transAxes, va='top', fontsize=7.5, color='#2e7d32')
+    elif u == 'mm':
+        y = KB[i] * x; ax.text(.02, .97, f'{KB[i]:.2f} N/mm', transform=ax.transAxes, va='top', fontsize=8, color='#2e7d32')
+    else:
+        y = KB[i] * np.radians(x); ax.text(.02, .97, f'{KB[i] * math.pi / 180:.1f} Nmm/°', transform=ax.transAxes, va='top', fontsize=8, color='#2e7d32')
+    ax.plot(x, y, color='#2e7d32', lw=2)
+    for v, s in ((lo, slo), (hi, shi)):
+        if s: ax.axvline(v, color='k', ls='--', lw=1)
+    ax.axhline(0, color='#999', lw=.6); ax.axvline(0, color='#999', lw=.6); ax.grid(alpha=.3)
+    ax.set_title(f'{nm} ({"Kraft über Weg" if u == "mm" else "Moment über Winkel"})', fontsize=10)
+    ax.set_xlabel('Weg [mm]' if u == 'mm' else 'Winkel [°]', fontsize=8); ax.set_ylabel('Kraft [N]' if u == 'mm' else 'Moment [Nmm]', fontsize=8); ax.tick_params(labelsize=7)
+
+# ------------------------------------------------------------------ Seiten 12/13: Sensorkennlinien
+SCOL = ['#1565c0', '#2e7d32', '#c62828']; LS = {'x': '-', 'y': '--', 'z': ':'}
+for pg, idx in ((12, (0, 1, 2)), (13, (3, 4, 5))):
+    fig = new(f'{pg}  Sensorkennlinien {"Translation" if pg == 12 else "Drehung"}',
+              f'Alle 9 Messwerte (3 Sensoren × Bx/By/Bz im Sensor-System: x tangential, y radial nach außen, z nach oben) über eine Achse von Anschlag zu Anschlag, die anderen Achsen in Ruhe.\n'
+              f'Dipolmodell (magnetsim.py), Magnete Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} Br 1,3 T axial, Polung {MAG_FLIP}. Eisenklotz und Erdfeld (ca. 0,5 G) NICHT mitgerechnet. Grau: Messbereich ±8 G.')
+    for j, k in enumerate(idx):
+        nm, u, *_ = AX[k]; x, B = SWEEP[nm]
+        ax = fig.add_axes([.06 + j * .32, .3, .27, .55])
+        for si in range(3):
+            for ci, c in enumerate('xyz'):
+                ax.plot(x, B[:, 3 * si + ci], color=SCOL[si], ls=LS[c], lw=1.4, label=f'S{ob.GY273_ANG[si]} B{c}')
+        for v in (-8, 8): ax.axhline(v, color='#888', lw=2, alpha=.5)
+        ax.axvline(0, color='#bbb', lw=.6); ax.grid(alpha=.3); ax.set_ylim(-9, 9)
+        lo, slo = rng(nm, -1); hi, shi = rng(nm, 1)
+        ax.set_title(f'{nm}: {f1(lo)} … {f1(hi)} {u}' + ('' if (slo and shi) else ' (ohne festen Anschlag: Ende gewählt)'), fontsize=9)
+        ax.set_xlabel('Weg [mm]' if u == 'mm' else 'Winkel [°]', fontsize=8); ax.set_ylabel('B [G]', fontsize=8); ax.tick_params(labelsize=7)
+        if j == 0: ax.legend(fontsize=6.5, ncol=3, loc='upper left', bbox_to_anchor=(0, -.13))
+        mx = np.abs(B).max(); sens = np.abs(np.gradient(B, x, axis=0)[len(x) // 2]).max() if (lo < 0 < hi) else 0
+        ax.text(.98, .03, f'max |B| {mx:.2f} G\nstärkste Steigung in Ruhe\n{sens:.3f} G/{u}', transform=ax.transAxes, ha='right', va='bottom', fontsize=7.5, bbox=dict(fc='w', ec='#ccc'))
+    fig.text(.42, .14, f'Ruhelage: ' + ', '.join(f'S{a}: ({BREST[3*i]:+.2f}, {BREST[3*i+1]:+.2f}, {BREST[3*i+2]:+.2f}) G' for i, a in enumerate(ob.GY273_ANG)), fontsize=8.5)
+    fig.text(.42, .1, f'Größter Wert aller Einzelachsen {BMAX:.2f} G, in kombinierten Ecklagen {corner:.2f} G (Bereich ±8 G).', fontsize=8.5)
+
+# ------------------------------------------------------------------ Seite 14: Knauf
+PM = '/mnt/project-files/mechanik/knauf/puck/puck_montage.png'
+fig = new('14  Knauf (Puck)', f'Puck Ø{f1(bb["Z20_Puck"].max.X * 2) if "Z20_Puck" in bb else "?"} über dem Knopf-Gerüst, stabile Passung mit Quetschrippen und Nase in der Nut bei {f0(ob.PUCK_ANG)}°. '
+          f'Eine M3×12 Messing von unten (Einschmelzmutter M3 im Puck). Madenschraube M2×4 Messing sichert das Gerüst auf dem Stift.')
+if os.path.exists(PM):
+    ax = fig.add_axes([.02, .03, .96, .88]); ax.imshow(mpimg.imread(PM)); ax.axis('off')
+
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+with PdfPages(OUT) as pdf:
+    for f in PAGES: pdf.savefig(f)
+for i, f in enumerate(PAGES): f.savefig(f'/tmp/g6d_r_{i + 1:02d}.png', dpi=60)
+json.dump(dict(stop={f'{k[0]}{k[1]:+d}': v for k, v in STOP.items()}, bmax=BMAX, corner=corner, koll=coll, gewollt=expected,
+               kz=dict(push=KB[2], pull_up=KU_Z)), open(os.path.splitext(OUT)[0] + '_daten.json', 'w'), indent=1, default=str)
+print('ok', OUT, len(PAGES))

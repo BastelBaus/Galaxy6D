@@ -1,0 +1,93 @@
+{
+ "stop": {
+  "X-1": [
+   6.84,
+   [
+    "Stift",
+    "Sensorplatine"
+   ]
+  ],
+  "X+1": [
+   6.84,
+   [
+    "Stift",
+    "Sensorplatine"
+   ]
+  ],
+  "Y-1": [
+   7.23,
+   [
+    "Stift",
+    "Sensorplatine"
+   ]
+  ],
+  "Y+1": [
+   7.23,
+   [
+    "Stift",
+    "Sensorplatine"
+   ]
+  ],
+  "Z-1": [
+   6.0,
+   [
+    "Knopf-Ger\u00fcst",
+    "obere Spirale"
+   ]
+  ],
+  "Z+1": [
+   10.0,
+   null
+  ],
+  "Roll-1": [
+   9.03,
+   [
+    "Knopf-Ger\u00fcst",
+    "R\u00f6hre"
+   ]
+  ],
+  "Roll+1": [
+   9.03,
+   [
+    "Knopf-Ger\u00fcst",
+    "R\u00f6hre"
+   ]
+  ],
+  "Pitch-1": [
+   9.03,
+   [
+    "Knopf-Ger\u00fcst",
+    "R\u00f6hre"
+   ]
+  ],
+  "Pitch+1": [
+   9.03,
+   [
+    "Knopf-Ger\u00fcst",
+    "R\u00f6hre"
+   ]
+  ],
+  "Yaw-1": [
+   30,
+   null
+  ],
+  "Yaw+1": [
+   30,
+   null
+  ]
+ },
+ "bmax": 4.290955963826429,
+ "corner": 5.783093356005219,
+ "koll": [],
+ "gewollt": [
+  [
+   "Z15_Knopf_Geruest",
+   "Z20_Puck",
+   1.87
+  ]
+ ],
+ "kz": {
+  "push": 0.9180442639772082,
+  "pull_up": 0.4590221319886041
+ }
+}
