@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R2'
+VERSION = 'R3'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -30,10 +30,10 @@ P = gz.parts()
 DZ = gz.DZ
 COL = {'Z1': '#90a4ae', 'Z2': '#546e7a', 'Z3': '#616161', 'Z4': '#e0e0e0', 'Z5': '#fdd835', 'Z6': '#00897b', 'Z7': '#ef6c00', 'Z8': '#ff9800',
        'Z9': '#cfcfcf', 'Z10': '#2e7d32', 'Z11': '#bdbdbd', 'Z12': '#ff9800', 'Z13': '#555555', 'Z14': '#777777', 'Z15': '#90caf9',
-       'Z16': '#6a1b9a', 'Z17': '#e91e63', 'Z18': '#283593', 'Z19': '#c62828', 'Z20': '#b39ddb'}
+       'Z16': '#6a1b9a', 'Z17': '#e91e63', 'Z18': '#283593', 'Z19': '#c62828', 'Z20': '#b39ddb', 'Z21': '#212121', 'Z22': '#ff7043', 'Z23': '#e53935', 'Z24': '#b3e5fc'}
 LABEL = {'Z1': 'Röhre', 'Z2': 'Gewindeplatte', 'Z3': 'Eisenklotz', 'Z4': 'Einsatz', 'Z5': 'Akku', 'Z6': 'XIAO', 'Z7': 'Antenne', 'Z8': 'untere Spirale',
          'Z9': 'Ring unten', 'Z10': 'Sensorplatine', 'Z11': 'Ring oben', 'Z12': 'obere Spirale', 'Z13': 'Stift', 'Z14': 'Hülse', 'Z15': 'Knopf-Gerüst',
-         'Z16': 'MPU', 'Z17': 'Litzen', 'Z18': 'GY-273', 'Z19': 'Magnet', 'Z20': 'Puck'}
+         'Z16': 'MPU', 'Z17': 'Litzen', 'Z18': 'GY-273', 'Z19': 'Magnet', 'Z20': 'Puck', 'Z21': 'Schalter', 'Z22': 'Schiebeknopf', 'Z23': 'LED', 'Z24': 'Lichtleiter'}
 key = lambda n: n.split('_')[0]
 col = lambda n: COL[key(n)]
 bb = {n: s.bounding_box() for n, s in P.items()}
@@ -185,7 +185,7 @@ A4 = (11.69, 8.27); PAGES = []
 def new(title, sub='', size=A4):
     fig = plt.figure(figsize=size)
     fig.suptitle(title, fontsize=14, weight='bold', x=.02, ha='left', y=.985)
-    if sub: sub = '\n'.join(textwrap.fill(p, int(190 * size[0] / 11.69)) for p in sub.split('\n')); fig.text(.02, .945, sub, fontsize=9, ha='left', va='top', color='#222', linespacing=1.45)
+    if sub: sub = '\n'.join(textwrap.fill(p, int(172 * size[0] / 11.69)) for p in sub.split('\n')); fig.text(.02, .945, sub, fontsize=9, ha='left', va='top', color='#222', linespacing=1.45)
     fig.text(.98, .008, STAND, ha='right', fontsize=7, color='#777')
     PAGES.append(fig); return fig
 
@@ -206,6 +206,7 @@ EC = [
     ('Lage', f'Vorne = 270°, hinten = 90° (USB-C). Führungsrippen bei {RIB_TXT}° (nur eine Einbaulage).'),
     ('Unterbau', f'Eisenklotz Ø{f0(gz.BLOCK_D)}×{f0(gz.BLOCK_H)} (z {f1(gz.Z_BLOCK)}–{f1(gz.Z_BTOP)}). Akku {f0(gz.BAT[0])}×{f0(gz.BAT[1])}×{f0(gz.BAT[2])} im Kasten, Mitte y {f1(gz.BAT_Y)}.'),
     ('', f'XIAO neben dem Akku, hinten an der Wand (z {f1(gz.Z_ANT)}), USB-C {f0(gz.USB_W)}×{f0(gz.USB_H)} nach hinten. Antenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} bei {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}°.'),
+    ('Bedienung', f'Ein/Aus-Schiebeschalter (SS-12D00G3) bei {f0(gz.SW_ANG)}°, LED 3 mm mit Lichtleiter Ø3 bei {f0(gz.LED_ANG)}°, beide hinten rechts neben USB-C, z {f0(gz.SW_Z)}.'),
     ('Federn', f'Zwei Spiralfedern 360°, Arm 1,7×3,0, Abstand {f0(H_SPR)} mm; untere Spirale z {f1(gz.Z_SPR0)}, obere z {f1(DZ + 30)}.'),
     ('Sensoren', f'3× GY-273 (QMC5883L) auf R{f1(ob.GY273_R)} bei {ANG_TXT}°, Chip z {f1(DZ + ob.Z_SENS)}. Platine Ø{f0(ob.PCB_OD)}/Ø{f0(ob.CARRIER_ID)}.'),
     ('Magnete', f'3× Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} axial auf R{f0(ob.MAG_R)} über den Sensoren, z {f1(DZ + ob.MAG_ZC)} (Abstand {f1(ob.MAG_ZC - ob.Z_SENS)} mm).'),
@@ -225,7 +226,7 @@ for t, txt in EC:
     fig.text(.04, y, t, fontsize=10, weight='bold'); fig.text(.15, y, txt, fontsize=9.5); y -= .036
 fig.text(.04, y - .02, 'Inhalt', fontsize=10, weight='bold')
 TOC = ['2 Gesamtschnitte', '3 Draufsichten Unterbau und Platte', '4 Kabelweg Sensorplatine', '5 Antenne', '6 Sensorebene', '7 Knopf, MPU, Magnete, Puck',
-       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)']
+       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)', '15 Schalter und LED']
 for i, t in enumerate(TOC): fig.text(.15 + (i // 7) * .3, y - .02 - (i % 7) * .03, t, fontsize=9.5)
 
 # ------------------------------------------------------------------ Seite 2: Gesamtschnitte
@@ -295,12 +296,12 @@ b = fig.add_axes([.52, .06, .45, .83]); sect(b, ob.PUCK_ANG, f'Schnitt durch die
 
 # ------------------------------------------------------------------ Seite 8: Explosion
 ORDER = [('1 Röhre (kopfüber)', ['Z1']), ('2 obere Spirale', ['Z12']), ('3 Ring oben', ['Z11']), ('4 Sensorplatine + 3× GY-273 + Litzen', ['Z10', 'Z18', 'Z17']), ('5 Ring unten', ['Z9']),
-         ('6 Stift (von unten)', ['Z13']), ('7 untere Spirale', ['Z8']), ('8 Einsatz + XIAO + Antenne', ['Z4', 'Z6', 'Z7']), ('9 Akku', ['Z5']), ('10 Eisenklotz', ['Z3']),
-         ('11 Gewindeplatte', ['Z2']), ('12 Hülse, Knopf-Gerüst, MPU, Magnete (von oben)', ['Z14', 'Z15', 'Z16', 'Z19']), ('13 Puck, M3 von unten', ['Z20'])]
+         ('6 Stift (von unten)', ['Z13']), ('7 untere Spirale', ['Z8']), ('8 Einsatz + XIAO + Antenne + Schalter + LED', ['Z4', 'Z6', 'Z7', 'Z21', 'Z23']), ('9 Akku', ['Z5']), ('10 Eisenklotz', ['Z3']),
+         ('11 Gewindeplatte', ['Z2']), ('12 Hülse, Knopf-Gerüst, MPU, Magnete (von oben)', ['Z14', 'Z15', 'Z16', 'Z19']), ('13 Puck, M3 von unten', ['Z20']), ('14 Schiebeknopf + Lichtleiter (von außen)', ['Z22', 'Z24'])]
 fig = new('8  Explosion in Montagereihenfolge', 'Röhre kopfüber hinlegen, 2–11 der Reihe nach von unten einschieben (Rippen in die Nuten; untere Spirale über das Stiftende schieben), Platte einschrauben. Umdrehen, 12 aufsetzen '
-          '(Madenschraube), 13 Puck aufstecken und mit der M3 verschrauben.', size=(8.27, 11.69))
+          '(Madenschraube), 13 Puck aufstecken und mit der M3 verschrauben, 14 Schiebeknopf auf den Schalterhebel stecken und Lichtleiter eindrücken.', size=(8.27, 11.69))
 ax = fig.add_axes([.02, .02, .96, .9]); pl, pr = vplane(90); top = -1e9; gap = 4
-order_z = [ORDER[i] for i in (10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 12)]
+order_z = [ORDER[i] for i in (10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 12)]   # 14 (Schiebeknopf, Lichtleiter) siehe Seite 15
 for lab, keys in order_z:
     z0, z1 = zr(keys)
     if keys == ['Z1']: z0, z1 = 0, gz.Z_TOP
@@ -388,6 +389,16 @@ fig = new('14  Knauf (Puck)', f'Puck Ø{f1(bb["Z20_Puck"].max.X * 2) if "Z20_Puc
           f'Eine M3×12 Messing von unten (Einschmelzmutter M3 im Puck). Madenschraube M2×4 Messing sichert das Gerüst auf dem Stift.')
 if os.path.exists(PM):
     ax = fig.add_axes([.02, .03, .96, .88]); ax.imshow(mpimg.imread(PM)); ax.axis('off')
+
+# ------------------------------------------------------------------ Seite 15: Schalter und LED
+fig = new('15  Schalter und LED', f'Aus dem Schaltplan: J4 „BAT2ESP“ = Schalter zwischen Akku und XIAO, J5 „LED_“ an D1. Schalter und LED sitzen in Haltern am Einsatz; Hebel und LED enden innerhalb der Röhre, '
+          f'daher lässt sich der Einsatz weiter von unten einschieben. Danach von außen: Schiebeknopf auf den Hebel stecken (Weg {f0(gz.SW_TRAVEL)} mm), Lichtleiter Ø3 (Acrylstab, {f0(gz.WALL)} mm) eindrücken. '
+          f'Annahme: Schalter SS-12D00G3, LED 3 mm – Maße am echten Teil prüfen.')
+a = fig.add_axes([.03, .06, .45, .83]); plan(a, gz.SW_Z); top_labels(a); a.set_xlim(-5, 38); a.set_ylim(0, 38)
+for ang, t in ((gz.SW_ANG, 'Schalter'), (gz.LED_ANG, 'LED')):
+    x, y = ob.polar(gz.R_OUT + 3, ang); a.text(x, y, t, fontsize=8, ha='left')
+a.set_title(f'Draufsicht z {f1(gz.SW_Z)} (hinten rechts)', fontsize=10)
+b = fig.add_axes([.52, .06, .45, .83]); sect(b, gz.SW_ANG, f'Schnitt durch den Schalter ({f0(gz.SW_ANG)}°)', ylim=(gz.Z_BTOP - 4, gz.Z_SPR0 + 2)); b.set_xlim(10, 40)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with PdfPages(OUT) as pdf:

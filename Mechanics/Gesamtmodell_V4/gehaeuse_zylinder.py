@@ -48,6 +48,17 @@ Z_SPR1_TOP = DZ + 33.0
 Z_TOP = Z_SPR1_TOP + COLLAR_T
 USB_W, USB_H = 11.0, 6.0
 PUCK_STEP = '/mnt/project-files/mechanik/knauf/puck/P1_Puck_Lage.step'
+# --- Schalter und LED (Schaltplan: J4 BAT2ESP = Schalter zwischen Akku und XIAO, J5 LED_ an D1)
+# Mini-Schiebeschalter SS-12D00G3 (Körper 8,6x3,6x3,5, Hebel 1,5x1,2x3, Weg 2) im Halter am Einsatz, Hebel radial nach außen,
+# endet innerhalb der Röhre (Einschieben von unten frei). Aufsteck-Schiebeknopf von außen durch den Schlitz.
+SW_ANG, SW_Z = 55.0, 22.0
+SW_BODY = (3.5, 8.6, 3.6)            # radial, tangential, hoch
+SW_LEV = (3.0, 1.5, 1.2); SW_TRAVEL = 2.0
+SW_KNOB_STEM = (3.2, 3.0)           # Schiebeknopf: Steg tangential x hoch
+SW_GRIP = (1.6, 9.0, 5.0)           # Griff außen: radial, tangential, hoch
+# LED 3 mm im Halter am Einsatz, Kopf bündig an der Röhre innen, Lichtleiter Ø3 (Acrylstab) von außen in die Bohrung
+LED_ANG, LED_Z = 35.0, 22.0
+LED_D, LED_L, LED_FL = 3.0, 5.3, 3.8
 
 
 def cyl(r, h, z=0, x=0, y=0): return Pos(x, y, z) * Cylinder(r, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -85,6 +96,58 @@ def ant_groove(h, z): return sector(INS_RI - 0.1, INS_RI + 0.9, h, z, ANT_A0 - 2
 def usb_cut(): return box(USB_W, 2 * WALL + 8, USB_H, 0, R_IN, Z_ANT + 1.2 + 1.6 - USB_H / 2)
 
 
+def radial(a, z, sh):
+    """Form in lokalen Koordinaten (x radial, y tangential, z) an Winkel a und Höhe z setzen."""
+    return Rot(0, 0, a) * Pos(0, 0, z) * sh
+
+
+def rbox(r0, r1, w, h, z, a): return radial(a, z, Pos((r0 + r1) / 2, 0, 0) * Box(r1 - r0, w, h))
+def rcyl(r0, r1, d, z, a): return radial(a, z, Pos((r0 + r1) / 2, 0, 0) * Rot(0, 90, 0) * Cylinder(d / 2, r1 - r0))
+
+
+SW_TIP = R_IN - 0.3                     # Hebelspitze innerhalb der Röhre
+SW_R1 = SW_TIP - SW_LEV[0]              # Vorderseite Schalterkörper
+SW_R0 = SW_R1 - SW_BODY[0]
+LED_R1 = R_PART - 0.1                   # LED-Kopf
+LED_R0 = LED_R1 - LED_L
+
+
+def switch():
+    return rbox(SW_R0, SW_R1, SW_BODY[1], SW_BODY[2], SW_Z, SW_ANG) + rbox(SW_R1, SW_TIP, SW_LEV[1], SW_LEV[2], SW_Z, SW_ANG)
+
+
+def switch_knob():
+    """Aufsteck-Schiebeknopf (Druckteil): Steg durch den Röhrenschlitz, Loch für den Hebel, Griff außen."""
+    k = rbox(SW_TIP - 1.5, R_OUT + 0.2, SW_KNOB_STEM[0], SW_KNOB_STEM[1], SW_Z, SW_ANG)
+    k += rbox(R_OUT + 0.2, R_OUT + 0.2 + SW_GRIP[0], SW_GRIP[1], SW_GRIP[2], SW_Z, SW_ANG)
+    k -= rbox(SW_TIP - 1.6, SW_TIP + 0.1, SW_LEV[1] + 0.1, SW_LEV[2] + 0.1, SW_Z, SW_ANG)   # Hebelaufnahme (leichte Presspassung)
+    return k
+
+
+def led():
+    return rcyl(LED_R0, LED_R1, LED_D, LED_Z, LED_ANG) + rcyl(LED_R0, LED_R0 + 1.0, LED_FL, LED_Z, LED_ANG)
+
+
+def light_pipe(): return rcyl(R_IN - 0.1, R_OUT, LED_D, LED_Z, LED_ANG)
+
+
+def holders():
+    """Halter am Einsatz für Schalter und LED (Bügel nach innen, oben offen für die Litzen)."""
+    h = rbox(SW_R0 - 1.2, INS_RI + 0.5, SW_BODY[1] + 2.8, SW_BODY[2] + 2.4, SW_Z, SW_ANG)
+    h -= rbox(SW_R0 - 0.1, SW_R1 + 0.1, SW_BODY[1] + 0.3, SW_BODY[2] + 0.3, SW_Z, SW_ANG)
+    h -= rbox(SW_R0 + 0.8, SW_R1, SW_BODY[1] - 1.6, 10, SW_Z + 1, SW_ANG)          # Fenster oben für Lötfahnen/Litzen
+    h += rbox(LED_R0 - 1.0, INS_RI + 0.5, LED_FL + 2.4, LED_FL + 2.4, LED_Z, LED_ANG)
+    h -= rcyl(LED_R0 + 1.0, R_PART + 1, LED_D + 0.2, LED_Z, LED_ANG) + rcyl(LED_R0 - 1.1, LED_R0 + 1.05, LED_FL + 0.2, LED_Z, LED_ANG)
+    return h
+
+
+def sw_led_cuts():
+    """Schlitz für den Schiebeknopf und Bohrung für den Lichtleiter (Röhre und Einsatz)."""
+    c = rbox(SW_R1 - 0.1, R_OUT + 1, SW_KNOB_STEM[0] + SW_TRAVEL + 0.4, SW_KNOB_STEM[1] + 0.4, SW_Z, SW_ANG)
+    c += rcyl(LED_R1 - 0.05, R_OUT + 1, LED_D + 0.15, LED_Z, LED_ANG)
+    return c
+
+
 # ---------------- Teile
 def tube():
     t = ring(R_IN, R_OUT, Z_TOP)
@@ -93,6 +156,7 @@ def tube():
     for a in RIB_ANG:
         t += Pos(0, 0, THREAD_H) * Rot(0, 0, a) * Pos(R_IN - RIB_D / 2 + 0.05, 0, 0) * Box(RIB_D + 0.1, RIB_W, Z_SPR1_TOP - THREAD_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
     t -= usb_cut()
+    t -= sw_led_cuts()
     return fillet(t.edges().group_by(Axis.Z)[-1].filter_by(GeomType.CIRCLE).sort_by(SortBy.RADIUS)[-1:], 0.8)
 
 
@@ -134,6 +198,9 @@ def insert():
     e -= usb_cut()
     e -= rib_cut(Z_SPR0, 0)
     e -= cyl(R_PART + 5, 5, Z_SPR0) # nichts über die Oberkante
+    e += holders()
+    e -= sw_led_cuts()
+    e -= rcyl(LED_R0 - 1.1, R_PART + 1, LED_FL + 0.2, LED_Z, LED_ANG)        # LED von innen einsetzen
     return e
 
 
@@ -179,11 +246,12 @@ def parts():
          'Z15_Knopf_Geruest': knob(), 'Z16_GY521': mpu(), 'Z17_Litzen': bundle()}
     for i, s in enumerate(sensors()): p[f'Z18_GY273_{i+1}'] = s
     for i, m in enumerate(magnets()): p[f'Z19_Magnet_{i+1}'] = m
+    p.update({'Z21_Schalter': switch(), 'Z22_Schiebeknopf': switch_knob(), 'Z23_LED': led(), 'Z24_Lichtleiter': light_pipe()})
     if os.path.exists(PUCK_STEP): p['Z20_Puck'] = G(import_step(PUCK_STEP))   # Knauf aus dem Knauf-Thread (Stapelkoordinaten)
     return p
 
 
-PRINT = ['Z1_Roehre', 'Z2_Deckel_Gewinde', 'Z4_Einsatz', 'Z8_Spirale_unten', 'Z9_Ring_unten', 'Z11_Ring_oben', 'Z12_Spirale_oben', 'Z13_Stift', 'Z14_Huelse', 'Z15_Knopf_Geruest']
+PRINT = ['Z1_Roehre', 'Z2_Deckel_Gewinde', 'Z4_Einsatz', 'Z8_Spirale_unten', 'Z9_Ring_unten', 'Z11_Ring_oben', 'Z12_Spirale_oben', 'Z13_Stift', 'Z14_Huelse', 'Z15_Knopf_Geruest', 'Z22_Schiebeknopf']
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'zylinder'
