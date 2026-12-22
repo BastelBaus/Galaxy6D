@@ -14,13 +14,16 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'gedruckte
 from build123d import *
 import spiralfeder as sf
 import oberteil as ob
+# Röhre innen R30,1: Sensoren 0,8 mm nach innen, Magnete mit, Platine Ø56 (Werte nur für die Röhre, V4e bleibt)
+ob.GY273_R, ob.MAG_R, ob.PCB_OD, ob.PCB_SEAT = 20.0, 21.2, 56.0, 28.2
 
 # --- Röhre
-OD = 72.4; R_OUT = OD / 2
-WALL = 3.0; R_IN = R_OUT - WALL            # 33,2 (am Gewinde bleiben WALL - THREAD_D = 2 mm)
-CL = 0.2; R_PART = R_IN - CL                # 33,0 Außenradius aller Einlegeteile
+OD = 70.0; R_OUT = OD / 2
+R_IN = 30.3; WALL = R_OUT - R_IN            # innen Ø60,6: Eisenklotz Ø60 locker geführt, Wand 4,7 (am Gewinde 3,7)
+CL = 0.2; R_PART = R_IN - CL                # 30,1 Außenradius aller Einlegeteile
 THREAD_H, THREAD_D = 4.0, 1.0               # Gewinde unten (ca. M68x1,5, hier als Ring vereinfacht)
-COLLAR_T, COLLAR_RI = 2.0, 27.0             # Kragen oben (Knopf R25 bleibt frei)
+COLLAR_T, COLLAR_RI = 2.0, 27.0             # Kragen oben (Knopf R25 bleibt frei), über der oberen Spirale
+COLLAR_FLAT, COLLAR_CH = 28.3, 2.0          # darunter Schräge 45° von der Wand bis R28,3 (druckbar ohne Stütze), Spirale oben passend angefast
 RIB_ANG, RIB_W, RIB_D = (0.0, 270.0), 3.0, 1.5   # Führungsrippen innen, 2 Stück, unsymmetrisch -> nur eine Einbaulage
 # --- Deckel
 LID_T = THREAD_H                             # flache Gewindeplatte, wird unten bündig eingeschraubt
@@ -30,9 +33,10 @@ Z_BLOCK = LID_T
 Z_BTOP = Z_BLOCK + BLOCK_H                   # 14,5
 BAT = (46.0, 25.0, 10.0); BAT_ANG = 0.0
 FR_W, FR_CL, LIP = 1.2, 0.3, 0.8             # Akkukasten: Wand, Luft, Deckelstreifen oben
-XIAO = (21.0, 17.8, 4.5); XIAO_Y1 = 28.6     # Platine hinten an der Wand, USB-C nach hinten (90°)
+XIAO = (21.0, 17.8, 4.5); XIAO_Y1 = 28.0     # Platine hinten an der Wand, USB-C nach hinten (90°)
 SHELF_T = 1.0
-INS_RI = 31.0                                # Innenradius Einsatzwand
+INS_RI = 28.5                                # Innenradius Einsatzwand (Akkukasten und XIAO stoßen hinein)
+LEDGE_RI, LEDGE_CH = 26.0, 2.5               # Auflage des Einsatzes auf dem Klotz: Kante innen bis R26 mit 45°-Schräge zur Wand
 ANT_L, ANT_H, ANT_T = 40.5, 20.3, 0.2
 ANT_R = INS_RI + 0.4
 ANT_MID = 154.0                              # hinten links, weg vom Akku (Akkukante >= 4,4 mm)
@@ -87,7 +91,8 @@ def rib_cut(h, z, extra=0.4):
 
 ANT_SPAN = math.degrees(ANT_L / ANT_R)
 ANT_A0, ANT_A1 = ANT_MID - ANT_SPAN / 2, ANT_MID + ANT_SPAN / 2
-Z_ANT = Z_BTOP + SHELF_T
+Z_ANT = Z_BTOP + SHELF_T                     # XIAO-Unterkante
+Z_ANTENNA = Z_BTOP + 3.0                     # Antenne 3 mm über dem Eisenklotz (Nut reicht bis in die untere Spirale)
 
 
 def ant_groove(h, z): return sector(INS_RI - 0.1, INS_RI + 0.9, h, z, ANT_A0 - 2, ANT_A1 + 2)
@@ -148,13 +153,35 @@ def sw_led_cuts():
     return c
 
 
+def cone(r_in, r_out, z0, z1, up):
+    """Dreiecksring (Rotationskörper): up=True -> Schräge steigt nach innen (Material außen unten bis innen oben)."""
+    pts = [(r_out, z0), (r_out, z1), (r_in, z1)] if up else [(r_in, z0), (r_out, z0), (r_in, z1)]
+    with BuildSketch(Plane.XZ) as sk:
+        Polygon(*pts, align=None)
+    return revolve(sk.sketch, Axis.Z)
+
+
+def collar_cone(): return cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.01, up=True)
+
+
+def ledge():
+    """Auflage des Einsatzes auf dem Klotz: Kante SHELF_T dick bis LEDGE_RI, darüber 45°-Schräge zur Wand.
+    Akku- und XIAO-Bereich bleiben frei."""
+    l = ring(LEDGE_RI, INS_RI + 0.01, SHELF_T, Z_BTOP)
+    l += cone(LEDGE_RI, INS_RI + 0.01, Z_BTOP + SHELF_T, Z_BTOP + SHELF_T + LEDGE_CH, up=False)
+    l -= box(FR_A - 0.1, FR_B - 0.1, 20, 0, BAT_Y, Z_BTOP)
+    l -= box(XIAO[0] + 1.0, XIAO[1] + 6, 20, 0, XIAO_Y1 - XIAO[1] / 2 + 3, Z_BTOP + SHELF_T)
+    return l
+
+
 # ---------------- Teile
 def tube():
     t = ring(R_IN, R_OUT, Z_TOP)
     t -= cyl(R_IN + THREAD_D, THREAD_H)                          # Innengewinde unten (vereinfacht)
     t += ring(COLLAR_RI, R_OUT - 0.1, COLLAR_T, Z_SPR1_TOP)        # Kragen
+    t += collar_cone()
     for a in RIB_ANG:
-        t += Pos(0, 0, THREAD_H) * Rot(0, 0, a) * Pos(R_IN - RIB_D / 2 + 0.05, 0, 0) * Box(RIB_D + 0.1, RIB_W, Z_SPR1_TOP - THREAD_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        t += Pos(0, 0, Z_BTOP) * Rot(0, 0, a) * Pos(R_IN - RIB_D / 2 + 0.05, 0, 0) * Box(RIB_D + 0.1, RIB_W, Z_SPR1_TOP - Z_BTOP, align=(Align.CENTER, Align.CENTER, Align.MIN))
     t -= usb_cut()
     t -= sw_led_cuts()
     return fillet(t.edges().group_by(Axis.Z)[-1].filter_by(GeomType.CIRCLE).sort_by(SortBy.RADIUS)[-1:], 0.8)
@@ -180,14 +207,14 @@ def xiao():
     return b
 
 
-def antenna(): return sector(ANT_R - ANT_T / 2, ANT_R + ANT_T / 2, ANT_H, Z_ANT, ANT_A0, ANT_A1)
+def antenna(): return sector(ANT_R - ANT_T / 2, ANT_R + ANT_T / 2, ANT_H, Z_ANTENNA, ANT_A0, ANT_A1)
 
 
 def insert():
     """Einsatz: liegt mit einer Bodenkante auf dem Klotz (kein Ring neben dem Klotz), Wand bis unter die untere Spirale,
     Akkukasten, XIAO-Ablage, Antennennut."""
     e = ring(INS_RI, R_PART, Z_SPR0 - Z_BTOP, Z_BTOP)
-    e += ring(BLOCK_D / 2 - 0.5, INS_RI + 0.01, SHELF_T, Z_BTOP)                 # Bodenkante auf dem Klotz
+    e += ledge()
     a, b = FR_A, FR_B
     h = Z_LIP - Z_BTOP
     fr = box(a, b, h, 0, BAT_Y, Z_BTOP) - box(a - 2 * FR_W, b - 2 * FR_W, h, 0, BAT_Y, Z_BTOP)
@@ -198,6 +225,9 @@ def insert():
     e -= usb_cut()
     e -= rib_cut(Z_SPR0, 0)
     e -= cyl(R_PART + 5, 5, Z_SPR0) # nichts über die Oberkante
+    e &= cyl(R_PART, 200, -50)
+    e -= box(XIAO[0] + 0.6, XIAO[1], 12, 0, XIAO_Y1 - XIAO[1] / 2 + 0.3, Z_BTOP + SHELF_T)   # XIAO steht in die Einsatzwand
+    e -= box(FR_A - 2 * FR_W, FR_B - 2 * FR_W, Z_LIP - LIP - Z_BTOP, 0, BAT_Y, Z_BTOP)   # Akku frei (Kasten verschmilzt mit der Wand)
     e += holders()
     e -= sw_led_cuts()
     e -= rcyl(LED_R0 - 1.1, R_PART + 1, LED_FL + 0.2, LED_Z, LED_ANG)        # LED von innen einsetzen
@@ -205,16 +235,15 @@ def insert():
 
 
 def _shrink(p, h, z, ant=False):
-    """V4e-Ringteil auf R_PART verkleinern, Schraubenlöcher außen zu, Rippennuten rein."""
+    """V4e-Ringteil auf R_PART beschneiden (Schraubenlöcher liegen dann außerhalb), Rippennuten rein."""
     p = p & cyl(R_PART, 200, -50)
-    p += ring(31.6, R_PART, h, z)
     p -= rib_cut(h + 2, z - 1)
     if ant: p -= ant_groove(h + 2, z - 1)
     return p
 
 
 def spiral_lower(): return _shrink(G(Pos(0, 0, 6) * sf.spiral_disc_full()), 3.0, Z_SPR0, ant=True)
-def spiral_upper(): return _shrink(G(Pos(0, 0, 30) * sf.spiral_disc_full()), 3.0, DZ + 30)
+def spiral_upper(): return _shrink(G(Pos(0, 0, 30) * sf.spiral_disc_full()), 3.0, DZ + 30) - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)
 def ring_lower(): return _shrink(G(ob.spacer_lower()), ob.Z_SPLIT - ob.Z_SPACER0, DZ + ob.Z_SPACER0, ant=True)
 def ring_upper(): return _shrink(G(ob.spacer_upper()), ob.Z_SPACER1 - ob.Z_SPLIT, DZ + ob.Z_SPLIT)
 def pcb(): return G(ob.carrier())

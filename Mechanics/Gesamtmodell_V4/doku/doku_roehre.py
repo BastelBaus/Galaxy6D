@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R3'
+VERSION = 'R4'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -201,7 +201,8 @@ STEM_GAP = bb['Z13_Stift'].min.Z - s_push - bb['Z5_Akku_Bauraum'].max.Z   # Stif
 RIB_TXT = '/'.join(f0(a) for a in gz.RIB_ANG)
 ANG_TXT = '/'.join(f0(a) for a in ob.GY273_ANG)
 EC = [
-    ('Gehäuse', f'Röhre Ø{f1(gz.OD)}, Wand {f1(gz.WALL)}, Höhe {f1(gz.Z_TOP)} bis Kragen; Kragen innen R{f0(gz.COLLAR_RI)}. flache Gewindeplatte {f0(gz.LID_T)} mm unten eingeschraubt, Wand am Gewinde {f1(gz.WALL - gz.THREAD_D)} mm.'),
+    ('Gehäuse', f'Röhre Ø{f1(gz.OD)}, innen Ø{f1(2 * gz.R_IN)}, Wand {f1(gz.WALL)}, Höhe {f1(gz.Z_TOP)} bis Kragen. Flache Gewindeplatte {f0(gz.LID_T)} mm, Wand am Gewinde {f1(gz.WALL - gz.THREAD_D)} mm.'),
+    ('', f'Klotz Ø{f0(gz.BLOCK_D)} in der Röhre geführt ({f1(gz.R_IN - gz.BLOCK_D / 2)} mm Spiel je Seite). Kragen innen R{f0(gz.COLLAR_RI)}, darunter 45°-Schräge {f0(gz.COLLAR_CH)} mm (druckbar), Einsatz-Auflage mit Schräge.'),
     ('Höhen', f'Knopf-Gerüst Oberkante z {f1(Z_KNOB_TOP)}, Puck z {f1(Z_PUCK0)}–{f1(Z_PUCK1)} (Gesamthöhe {f1(Z_PUCK1)} mm).'),
     ('Lage', f'Vorne = 270°, hinten = 90° (USB-C). Führungsrippen bei {RIB_TXT}° (nur eine Einbaulage).'),
     ('Unterbau', f'Eisenklotz Ø{f0(gz.BLOCK_D)}×{f0(gz.BLOCK_H)} (z {f1(gz.Z_BLOCK)}–{f1(gz.Z_BTOP)}). Akku {f0(gz.BAT[0])}×{f0(gz.BAT[1])}×{f0(gz.BAT[2])} im Kasten, Mitte y {f1(gz.BAT_Y)}.'),
@@ -259,9 +260,9 @@ b.annotate('Litzen', (x, y), (x - 12, y + 10), fontsize=8, arrowprops=dict(arrow
 b.set_title(f'Draufsicht untere Spirale (z {f1(gz.Z_SPR0 + 1.5)})', fontsize=10)
 
 # ------------------------------------------------------------------ Seite 5: Antenne
-fig = new('5  Antenne', f'Folienantenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} in der Nut der Einsatzwand auf R{f1(gz.ANT_R)}, {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}° (Mitte {f0(gz.ANT_MID)}°), z {f1(gz.Z_ANT)}–{f1(gz.Z_ANT + gz.ANT_H)}.\n'
+fig = new('5  Antenne', f'Folienantenne {f1(gz.ANT_L)}×{f1(gz.ANT_H)} in der Nut der Einsatzwand auf R{f1(gz.ANT_R)}, {f0(gz.ANT_A0)}–{f0(gz.ANT_A1)}° (Mitte {f0(gz.ANT_MID)}°), z {f1(gz.Z_ANTENNA)}–{f1(gz.Z_ANTENNA + gz.ANT_H)}.\n'
           f'Abstände: Akku {f1(D_ANT_BAT)} mm, Eisenklotz {f1(D_ANT_BLK)} mm, XIAO {f1(D_ANT_XIAO)} mm. Außen nur Kunststoff (Röhre {f1(gz.WALL)} mm).')
-a = fig.add_axes([.03, .06, .45, .83]); plan(a, gz.Z_ANT + gz.ANT_H / 2); top_labels(a); a.set_title(f'Draufsicht z {f1(gz.Z_ANT + gz.ANT_H / 2)}', fontsize=10)
+a = fig.add_axes([.03, .06, .45, .83]); plan(a, gz.Z_ANTENNA + 4); top_labels(a); a.set_title(f'Draufsicht z {f1(gz.Z_ANTENNA + 4)}', fontsize=10)
 b = fig.add_axes([.52, .06, .45, .83]); sect(b, gz.ANT_MID, f'Schnitt {f0((gz.ANT_MID + 180) % 360)}°/{f0(gz.ANT_MID)}° (Antennenmitte)', ylim=(-3, gz.Z_SPR0 + 12))
 
 # ------------------------------------------------------------------ Seite 6: Sensorebene
