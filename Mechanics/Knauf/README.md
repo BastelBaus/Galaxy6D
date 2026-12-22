@@ -2,6 +2,8 @@
 
 ## Gewählt: Puck, einteilig, eine Schraube von unten (`puck.py`)
 
+![Montage](puck_montage.png)
+
 Flache Fassung für das Gerüst mit fester Nabe (Platte 8 mm, Stapel-z 39 bis 47). Die 15 mm hohe Fassung für das alte Gerüst steht in Commit 5417821.
 
 - Ø61 × 10,5 (Stapel-z 42,0 bis 52,5), 18,1 cm³, Oberseite geschlossen, 5,5 mm dick.
@@ -12,7 +14,7 @@ Flache Fassung für das Gerüst mit fester Nabe (Platte 8 mm, Stapel-z 39 bis 47
 - **Madenschraube M2×4** in der Nabe (90°, z 36) hält das Gerüst auf dem Stift, die M3 liegt parallel dazu und kann ihn nicht klemmen.
 - Alle Schrauben und die Mutter aus Messing (kein Stahl).
 - **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 47°.
-- **Geprüft** (`pruefung_puck.py`, gegen ein vereinfachtes Gerüst): keine Überschneidung außer den Rippen. Ganz gedrückt (6 mm) bleibt der
+- **Geprüft** (`pruefung_puck.py`, gegen Z15_Knopf_Geruest der Röhre): keine Überschneidung außer den Rippen. Ganz gedrückt (6 mm) bleibt der
   Rand 1,0 mm über dem Röhren-Kragen (z 35); beim Kippen setzt das Gerüst bei 9° auf, der Puck käme erst bei 13°.
 
 ## Erste Vorschläge (`knauf.py`)
