@@ -1,7 +1,7 @@
 """Galaxy6D Konzept "Röhre" (V5-Entwurf, Basis V4e-Federn/Oberteil).
 
-Außen nur eine Röhre Ø72,4 mit Kragen oben. Alle Teile werden von unten eingeschoben und
-vom Schraubdeckel (Außengewinde) gegen den Kragen gespannt. Zwei Führungsrippen (0° und 270°)
+Außen nur eine Röhre Ø72,4 (Wand 3) mit Kragen oben. Alle Teile werden von unten eingeschoben und
+von der flachen Gewindeplatte gegen den Kragen gespannt. Zwei Führungsrippen (0° und 270°)
 sichern gegen Verdrehen und legen die Lage fest. XIAO liegt neben dem Akku (spart den Zwischenboden).
 
     python gehaeuse_zylinder.py <ausgabeordner>      -> STL + STEP je Teil, Kollisionsprüfung
@@ -17,13 +17,13 @@ import oberteil as ob
 
 # --- Röhre
 OD = 72.4; R_OUT = OD / 2
-WALL = 2.0; R_IN = R_OUT - WALL            # 34,2
-CL = 0.2; R_PART = R_IN - CL                # 34,0 Außenradius aller Einlegeteile
-THREAD_H, THREAD_D = 5.0, 1.0               # Gewindezone unten (Trapez ca. M70x2, hier als Ring vereinfacht)
+WALL = 3.0; R_IN = R_OUT - WALL            # 33,2 (am Gewinde bleiben WALL - THREAD_D = 2 mm)
+CL = 0.2; R_PART = R_IN - CL                # 33,0 Außenradius aller Einlegeteile
+THREAD_H, THREAD_D = 4.0, 1.0               # Gewinde unten (ca. M68x1,5, hier als Ring vereinfacht)
 COLLAR_T, COLLAR_RI = 2.0, 27.0             # Kragen oben (Knopf R25 bleibt frei)
 RIB_ANG, RIB_W, RIB_D = (0.0, 270.0), 3.0, 1.5   # Führungsrippen innen, 2 Stück, unsymmetrisch -> nur eine Einbaulage
 # --- Deckel
-LID_T = 2.5                                  # Platte; Gewindering bis THREAD_H
+LID_T = THREAD_H                             # flache Gewindeplatte, wird unten bündig eingeschraubt
 # --- Unterbau
 BLOCK_D, BLOCK_H = 60.0, 12.0
 Z_BLOCK = LID_T
@@ -36,12 +36,13 @@ INS_RI = 31.0                                # Innenradius Einsatzwand
 ANT_L, ANT_H, ANT_T = 40.5, 20.3, 0.2
 ANT_R = INS_RI + 0.4
 ANT_MID = 154.0                              # hinten links, weg vom Akku (Akkukante >= 4,4 mm)
-STEM_EXT, FLANGE_D, FLANGE_T = 2.0, 10.0, 1.0   # Stift unten verlängert, Flansch = Zug-Anschlag nach 2 mm
+STEM_EXT = 3.0                               # Stift ragt 3 mm unter die untere Spirale (kein Flansch): beim Ziehen erst nach 3+3 mm aus der Nabe
+WIRE_SLOT_W, WIRE_SLOT_H = 2.4, 2.0          # Schlitz am Stiftende: MPU-Litzen gehen seitlich nach hinten (90°) raus
 FR_A = BAT[0] + 2 * FR_CL + 2 * FR_W; FR_B = BAT[1] + 2 * FR_CL + 2 * FR_W
 BAT_Y = XIAO_Y1 - XIAO[1] - 0.4 - FR_B / 2   # Akkumitte (nach vorne versetzt)
 Z_LIP = Z_BTOP + BAT[2] + LIP                # Oberkante Akkukasten
 # Federstapel: untere Spirale so tief wie möglich, Stift gedrückt (6 mm) + Verlängerung + 1 mm Luft über dem Akkukasten
-Z_SPR0 = Z_LIP + 1.0 + STEM_EXT + FLANGE_T + 6.0
+Z_SPR0 = Z_LIP + 1.0 + STEM_EXT + 6.0
 DZ = Z_SPR0 - 6.0                            # oberteil.py-Koordinaten (Stapel) -> global
 Z_SPR1_TOP = DZ + 33.0
 Z_TOP = Z_SPR1_TOP + COLLAR_T
@@ -96,7 +97,7 @@ def tube():
 
 
 def lid():
-    l = cyl(R_IN + THREAD_D - 0.15, THREAD_H) - cyl(R_PART - 0.5, THREAD_H - LID_T, LID_T)
+    l = cyl(R_IN + THREAD_D - 0.15, THREAD_H)
     l = fillet(l.edges().group_by(Axis.Z)[0].sort_by(SortBy.RADIUS)[-1:], 0.6)
     for a in (0, 120, 240):                                      # 3 Griffmulden unten zum Zudrehen
         x, y = polar(26, a); l -= box(8, 3, 0.8, x, y, 0)
@@ -119,10 +120,10 @@ def antenna(): return sector(ANT_R - ANT_T / 2, ANT_R + ANT_T / 2, ANT_H, Z_ANT,
 
 
 def insert():
-    """Einsatz: Wand R31-34 bis unter die untere Spirale, Haltekante auf dem Klotz, Akkukasten, XIAO-Ablage, Antennennut."""
-    z0 = THREAD_H + 0.3
-    e = ring(INS_RI, R_PART, Z_SPR0 - z0, z0)
-    e += ring(BLOCK_D / 2 - 0.5, INS_RI + 0.01, SHELF_T, Z_BTOP)                 # Haltekante auf dem Klotz
+    """Einsatz: liegt mit einer Bodenkante auf dem Klotz (kein Ring neben dem Klotz), Wand bis unter die untere Spirale,
+    Akkukasten, XIAO-Ablage, Antennennut."""
+    e = ring(INS_RI, R_PART, Z_SPR0 - Z_BTOP, Z_BTOP)
+    e += ring(BLOCK_D / 2 - 0.5, INS_RI + 0.01, SHELF_T, Z_BTOP)                 # Bodenkante auf dem Klotz
     a, b = FR_A, FR_B
     h = Z_LIP - Z_BTOP
     fr = box(a, b, h, 0, BAT_Y, Z_BTOP) - box(a - 2 * FR_W, b - 2 * FR_W, h, 0, BAT_Y, Z_BTOP)
@@ -155,8 +156,8 @@ def pcb(): return G(ob.carrier())
 def stem():
     s = Pos(0, 0, 6) * sf.stem_v4c(24, bore=3.2, t=3.0)
     s += Pos(0, 0, 6 - STEM_EXT) * sf.hex_prism(sf.HEX_V4C, STEM_EXT)
-    s += cyl(FLANGE_D / 2, FLANGE_T, 6 - STEM_EXT - FLANGE_T)
-    s -= cyl(1.6, STEM_EXT + FLANGE_T + 1, 6 - STEM_EXT - FLANGE_T)
+    s -= cyl(1.6, STEM_EXT + 1, 6 - STEM_EXT)
+    s -= box(WIRE_SLOT_W, 6, WIRE_SLOT_H, 0, 3, 6 - STEM_EXT)                  # Litzenschlitz nach hinten
     return G(s)
 
 
