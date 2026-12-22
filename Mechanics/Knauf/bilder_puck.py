@@ -18,9 +18,9 @@ def rad(r, y0, y1, z): m = trimesh.creation.cylinder(r, y1 - y0, sections=40); m
 P, F = L(f'{pd}/P1_Puck_Lage.stl'), L(fr)
 spr0 = trimesh.load(f'{rd}/Z12_Spirale_oben.stl'); DZ = spr0.bounds[1, 2] - 33.0            # Röhre global -> Stapelkoordinaten
 spr, pin, hue, tube, lid = (L(f'{rd}/{n}.stl', -DZ) for n in ('Z12_Spirale_oben', 'Z13_Stift', 'Z14_Huelse', 'Z1_Roehre', 'Z2_Deckel_Gewinde'))
-head, shaft = cyl(2.75, 40.5, 43.5, 0, -12), cyl(1.5, 43.5, 55.5, 0, -12)
-ins = trimesh.creation.annulus(1.5, 2.0, 5, sections=60); ins.apply_translation((0, -12, 53.5))
-grub = rad(1.0, 3.6, 7.6, 41)
+head, shaft = cyl(2.75, 40, 43, 0, -12), cyl(1.5, 43, 51, 0, -12)
+ins = trimesh.creation.annulus(1.5, 2.0, 4, sections=60); ins.apply_translation((0, -12, 49))
+grub = rad(1.0, 3.6, 7.6, 36)
 
 
 def render(items, cam, focus, zoom, size=(800, 880)):

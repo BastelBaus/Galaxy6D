@@ -2,22 +2,18 @@
 
 ## Gewählt: Puck, einteilig, eine Schraube von unten (`puck.py`)
 
-![Montage](puck_montage.png)
+Flache Fassung für das Gerüst mit fester Nabe (Platte 8 mm, Stapel-z 39 bis 47). Die 15 mm hohe Fassung für das alte Gerüst steht in Commit 5417821.
 
-- Ø61 × 15,2, 24,1 cm³, Oberseite geschlossen.
-- **Passung:** Schürze zentriert auf dem Gerüst Ø50 (0,2 mm Luft, 6 Quetschrippen mit 0,1 mm Übermaß). Eine Nase vorne
-  (270°, 6 mm breit) sitzt in einer Nut des Gerüsts und sperrt das Verdrehen, auch mit Quetschrippen. Klemmung noch nicht probegedruckt.
-- **Schraube:** 1 × M3×12 Zylinderkopf von unten bei 270°/R12 in eine Einschmelzmutter M3 im Puck (höchstens 5 mm lang, Loch Ø4,0 × 5,5).
-- **Gerüst:** statt der drei M2,5-Löcher ein Durchgang Ø3,4 mit Senkung Ø6,2 × 4,5 von unten bei 270°/R12, dazu die Nut bei 270°:
-  6,2 breit, bis R23, z 44 bis 51. `O4_Vorschlag` zeigt das; maßgeblich ist `Gesamtmodell_V4/oberteil.py`.
-- **Madenschraube M2×4** (Gerüst, 90°, z 41) bleibt: Die M3 läuft parallel zum Stift und kann ihn nicht klemmen.
-- **Montage:** Puck und Gerüst verschrauben, zusammen auf den Stift stecken, Madenschraube von hinten mit Inbus 0,9 anziehen.
-  Demontage umgekehrt; die MPU-Kabel brauchen dafür etwa 5 cm Reserve unter dem Stift.
-- **Teile:** 1 × M3×12, 1 × Einschmelzmutter M3, 1 × Madenschraube M2×4, alles Messing (kein Stahl).
-- **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 46°.
-- **Geprüft** (`pruefung_puck.py`): keine Überschneidung außer den Rippen. Der Puckrand (z 42,8) berührt weder Spirale (z 33) noch
-  Röhren-Kragen (z 35, ab R27) vor dem Gerüst. Mit dem Kragen setzt das Gerüst beim Kippen schon bei etwa 9° auf statt bei 13°
-  (Näherung: Kippen um die Mitte zwischen den Federn).
+- Ø61 × 10,5 (Stapel-z 42,0 bis 52,5), 18,1 cm³, Oberseite geschlossen, 5,5 mm dick.
+- **Passung:** Schürze zentriert auf dem Gerüst Ø50 (0,2 mm Luft, 6 Quetschrippen mit 0,1 mm Übermaß). Nase vorne (270°, 6 mm breit)
+  in einer Nut des Gerüsts gegen Verdrehen, auch mit Quetschrippen. Klemmung noch nicht probegedruckt.
+- **Schraube:** 1 × M3×8 Zylinderkopf von unten bei 270°/R12 in eine Einschmelzmutter M3 im Puck (höchstens 4 mm lang, Loch Ø4,0 × 4,3,
+  darüber 1,2 mm Decke). Die Senkung im Gerüst muss 4,0 mm tief sein: bei 4,5 stößt die Schraube am Lochgrund an.
+- **Madenschraube M2×4** in der Nabe (90°, z 36) hält das Gerüst auf dem Stift, die M3 liegt parallel dazu und kann ihn nicht klemmen.
+- Alle Schrauben und die Mutter aus Messing (kein Stahl).
+- **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 47°.
+- **Geprüft** (`pruefung_puck.py`, gegen ein vereinfachtes Gerüst): keine Überschneidung außer den Rippen. Ganz gedrückt (6 mm) bleibt der
+  Rand 1,0 mm über dem Röhren-Kragen (z 35); beim Kippen setzt das Gerüst bei 9° auf, der Puck käme erst bei 13°.
 
 ## Erste Vorschläge (`knauf.py`)
 
