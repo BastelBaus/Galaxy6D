@@ -6,7 +6,7 @@
 
 Flache Fassung für das Gerüst mit fester Nabe (Platte 8 mm, Stapel-z 39 bis 47). Die 15 mm hohe Fassung für das alte Gerüst steht in Commit 5417821.
 
-- Ø61 × 10,5 (Stapel-z 42,0 bis 52,5), 18,1 cm³, Oberseite geschlossen, 5,5 mm dick.
+- Ø61 × 11 (Stapel-z 41,5 bis 52,5), 18,4 cm³, Oberseite geschlossen, 5,5 mm dick.
 - **Passung:** Schürze zentriert auf dem Gerüst Ø50 (0,2 mm Luft, 6 Quetschrippen mit 0,1 mm Übermaß). Nase vorne (270°, 6 mm breit)
   in einer Nut des Gerüsts gegen Verdrehen, auch mit Quetschrippen. Klemmung noch nicht probegedruckt.
 - **Schraube:** 1 × M3×8 Zylinderkopf von unten bei 270°/R12 in eine Einschmelzmutter M3 im Puck (höchstens 4 mm lang, Loch Ø4,0 × 4,3,
@@ -15,7 +15,8 @@ Flache Fassung für das Gerüst mit fester Nabe (Platte 8 mm, Stapel-z 39 bis 47
 - Alle Schrauben und die Mutter aus Messing (kein Stahl).
 - **Druck:** Oberseite auf dem Bett (STL liegt schon so), ohne Stützen, größter Überhang 47°.
 - **Geprüft** (`pruefung_puck.py`, gegen Z15_Knopf_Geruest der Röhre): keine Überschneidung außer den Rippen. Ganz gedrückt (6 mm) bleibt der
-  Rand 1,0 mm über dem Röhren-Kragen (z 35); beim Kippen setzt das Gerüst bei 9° auf, der Puck käme erst bei 13°.
+  Rand 0,5 mm über dem Röhren-Kragen (z 35); beim Kippen setzt das Gerüst bei 9° auf, der Puck käme erst bei 12°.
+  Nur ganz gedrückt und zugleich über etwa 6° gekippt berührt der Rand den Kragen bis zu 0,3 mm vor dem Gerüst.
 
 ## Erste Vorschläge (`knauf.py`)
 

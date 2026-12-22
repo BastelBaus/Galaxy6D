@@ -18,7 +18,7 @@ from build123d import *
 from knauf import cyl, polar, revolved
 
 FRAME_R, FRAME_Z0, FRAME_Z1 = 25.0, 39.0, 47.0
-Z_RIM, Z_TOP = 42.0, 52.5                    # Rand so hoch, dass der Röhren-Kragen (z 35, ab R27) weder beim Drücken (6 mm) noch beim Kippen vor dem Gerüst berührt wird
+Z_RIM, Z_TOP = 41.5, 52.5                    # Rand so hoch, dass der Röhren-Kragen (z 35, ab R27) weder beim Drücken (6 mm) noch beim Kippen vor dem Gerüst berührt wird
 # Passung
 FIT_CL, RIB_OVER, RIB_R = 0.2, 0.10, 0.5     # Luft je Seite; Quetschrippen: Übermaß je Seite
 RIB_ANG = (0, 60, 120, 180, 235, 305)

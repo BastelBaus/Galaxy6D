@@ -31,7 +31,7 @@ def render(items, cam, focus, zoom, size=(800, 880)):
 
 
 fig = plt.figure(figsize=(15, 13)); gs = fig.add_gridspec(2, 3, height_ratios=[1, 1.0], wspace=.04, hspace=.06, left=.01, right=.99, top=.93, bottom=.02)
-fig.suptitle('Puck Ø61 × 10,5, eine Schraube von unten, Passung mit Nase', fontsize=18, fontweight='bold')
+fig.suptitle('Puck Ø61 × 11, eine Schraube von unten, Passung mit Nase', fontsize=18, fontweight='bold')
 for k, (t, im) in enumerate([
     ('Auf der Röhre', render([(tube, C['t']), (lid, C['h']), (spr, C['g']), (pin, C['st']), (F, C['f']), (P, C['p'])], (70, -190, 130), (0, 0, 11), 1.0)),
     ('Puck innen: Nase, Quetschrippen, Mutter', render([(P, C['p']), (ins, C['i'])], (25, 110, -90), (0, 0, 49), 1.25)),
@@ -48,7 +48,7 @@ for m, c in [(tube, C['t']), (spr, C['g']), (pin, C['st']), (F, C['f']), (P, C['
 ax.add_patch(plt.Rectangle((-8.2, 43.3), 16.4, 1.6, fc='#6a1b9a', ec='k', lw=.6)); ax.add_patch(plt.Rectangle((19.2, 42.8), 4, 1.5, fc='#c62828', ec='k', lw=.6))
 a = dict(arrowstyle='<->', lw=1)
 def dim(p0, p1, txt, tx, **k): ax.annotate('', p0, p1, arrowprops=a); ax.text(*tx, txt, fontsize=11, **k)
-dim((-30.5, 55), (30.5, 55), 'Ø 61', (0, 55.5), ha='center'); dim((36, 42), (36, 52.5), '10,5', (36.7, 47.2), ha='left', va='center')
+dim((-30.5, 55), (30.5, 55), 'Ø 61', (0, 55.5), ha='center'); dim((36, 41.5), (36, 52.5), '11', (36.7, 47.2), ha='left', va='center')
 def lab(txt, xy, tx, **k): ax.annotate(txt, xy, tx, fontsize=11, va='center', arrowprops=dict(arrowstyle='-', lw=.8), **k)
 l = dict(ha='right')
 lab('Einschmelzmutter M3 im Puck', (-13.7, 49.5), (-40, 53.5), **l); lab('Nase in der Nut (gegen Verdrehen)', (-24, 46), (-40, 49), **l); lab('M3×8 Messing, Kopf 1 mm versenkt', (-13.5, 41.5), (-40, 44), **l); lab('Röhren-Kragen', (-31, 34.2), (-40, 38), **l)
