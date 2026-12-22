@@ -27,8 +27,10 @@ sf.LITZE_ANG, sf.LITZE_W, sf.LITZE_R0 = 15.0, 5.2, 22.0
 sf.PINS = False                                 # keine Stifte/Löcher zwischen Ringen und Federn, die Rippen führen
 # Federn R8 (nach Probedruck R6): Arme (Umschlingung °, Breite in der Ebene mm), Dicke 3 mm. Unten fester, oben weicher:
 # Heben ~halb, Drehen und Schieben weicher; Drücken und Kippen werden dadurch ~20-25 % weicher (Grenze bei 3 mm Armdicke).
-SPR_LO, SPR_UP, SPR_T = (290.0, 1.5), (275.0, 1.1), 3.0
-SPR_LO_ROT = 55.0                               # untere Feder gedreht: kein Arm an der Litzen-Aussparung (15°)
+FEDER = os.environ.get('G6D_FEDER', 'R8')       # Federsatz: R8 Kompromiss, R9 weich (Schieben ~2,4x, Drehen ~2x weicher als R6)
+SPR_SETS = {'R8': ((290.0, 1.5), (275.0, 1.1), 55.0),
+            'R9': ((333.0, 1.4), (260.0, 0.9), 15.0)}
+SPR_LO, SPR_UP, SPR_LO_ROT = SPR_SETS[FEDER]; SPR_T = 3.0   # SPR_LO_ROT: untere Feder gedreht, kein Arm an der Litzen-Aussparung (15°)
 HEX_HOLE_CL = 0.30                              # Sechskantloch SW7,3 (R6: SW7,1 ging nicht drauf) + Eckfreistellung
 HEX_RELIEF_D = 1.6
 STEM_CORNER_R = 3.85                            # SW7-Ecken am Stift auf R3,85 gekappt (statt 4,04)
@@ -339,13 +341,14 @@ def hex_hole(t):
     return h
 
 
-def spring_disc(sweep, w):
-    p = extrude(sf.spiral_layer_2d(sweep, w=w), SPR_T)
+def spring_disc(sweep, w, rot=0.0):
+    """rot: nur die Arme drehen, das Sechskantloch bleibt ausgerichtet."""
+    p = Rot(0, 0, rot) * extrude(sf.spiral_layer_2d(sweep, w=w), SPR_T)
     return sf._widen(p, SPR_T) - hex_hole(SPR_T)
 
 
 def spiral_lower():
-    p = _shrink(G(Pos(0, 0, 6) * (Rot(0, 0, SPR_LO_ROT) * spring_disc(*SPR_LO) - sf._litze_notch(SPR_T))), SPR_T, Z_SPR0, ant=True)
+    p = _shrink(G(Pos(0, 0, 6) * (spring_disc(*SPR_LO, rot=SPR_LO_ROT) - sf._litze_notch(SPR_T))), SPR_T, Z_SPR0, ant=True)
     return p - sector(ANT_SLOT_RI, R_PART + 1, SPR_T + 2, Z_SPR0 - 1, ANT_A0 - 2 - ANT_SLOT_EXTRA, ANT_A1 + 2 + ANT_SLOT_EXTRA)
 
 

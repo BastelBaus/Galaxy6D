@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R8'
+VERSION = gz.FEDER
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -467,7 +467,7 @@ for pg, n in enumerate(PARTS):
     shp = P[n]; b = shp.bounding_box()
     vs, fs = shp.tessellate(0.08, 0.3); V = np.array([[v.X, v.Y, v.Z] for v in vs]); T = V[np.array(fs)]
     c = [(b.min.X + b.max.X) / 2, (b.min.Y + b.max.Y) / 2, (b.min.Z + b.max.Z) / 2]; h = max(b.size.X, b.size.Y, b.size.Z) / 2 * 1.05
-    fn = PNAME.get(n, f'roehre/{n}.stl')
+    fn = PNAME.get(n, f'{os.path.basename(os.path.dirname(OUT))}/{n}.stl')
     fig = new(f'{18 + pg}  Teil {n.replace("_", " ")}', f'Außenmaße {f1(b.size.X)} × {f1(b.size.Y)} × {f1(b.size.Z)} mm (x × y × z), Einbaulage z {f1(b.min.Z)}–{f1(b.max.Z)}. '
               f'Datei: mechanik/{fn}. Gezeigt in Einbaulage; vorne = 270°, hinten (USB-C) = 90°.', size=(11.69, 8.27))
     for i, (t, el, az) in enumerate(PV):
