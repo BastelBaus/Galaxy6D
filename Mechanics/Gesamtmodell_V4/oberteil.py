@@ -68,7 +68,9 @@ MAG_R = 22.0 if VARIANT == 'V4e' else 20.0
 Z_SENS = Z_CARRIER + CARRIER_T + 1.6 + 0.45  # Chipmitte
 MAG_ZC = Z_SENS + (27.0 if VARIANT == 'V4e' else 25.5)   # gedrückt (6 mm) noch >= 19,5 mm Abstand -> max. ca. 7 G (magnetsim.py)
 INSERT_D, INSERT_DEPTH, INSERT_R, INSERT_ANG = 3.6, 5.0, 21.0, (30, 150, 270)
-PUCK_SCREW_D, PUCK_CBORE_D, PUCK_CBORE_H = 2.9, 5.4, 4.0   # Puck-Schrauben von unten (Kopf 1,5 versenkt)
+PUCK_ANG, PUCK_R = 270.0, 12.0                               # Puck: EINE Schraube M3x12 Messing von unten, Mutter im Puck
+PUCK_SCREW_D, PUCK_CBORE_D, PUCK_CBORE_H = 3.4, 6.2, 4.5   # Durchgang, Senkung von unten (Kopf 1,5 versenkt)
+PUCK_KEY_W, PUCK_KEY_R, PUCK_KEY_Z0 = 6.2, 23.0, 5.0        # Nut außen bei 270° für die Nase des Pucks (ab Z_KNOB+5, oben offen)
 GRUB_D, GRUB_Z, GRUB_CL, GRUB_R_CL = 1.6, 2.0, 2.2, 9.0                                  # Madenschraube M2 aus MESSING (nicht magnetisch!), Kernloch, Sicherung auf dem Stift
 
 
@@ -201,9 +203,10 @@ def knob_frame():
     for i, a in enumerate(GY273_ANG):                                 # Magnete genau über den Sensoren
         x, y = polar(MAG_R, a)
         k -= cyl((MAG_D + 0.2) / 2, top - (MAG_ZC - MAG_H / 2), MAG_ZC - MAG_H / 2, x, y)
-    for a in INSERT_ANG:                                             # Puck von unten verschraubt: M2,5x12, Muttern im Puck
-        k -= cyl(PUCK_SCREW_D / 2, KNOB_H, Z_KNOB, *polar(INSERT_R, a))
-        k -= cyl(PUCK_CBORE_D / 2, PUCK_CBORE_H, Z_KNOB, *polar(INSERT_R, a))
+    px, py = polar(PUCK_R, PUCK_ANG)                                 # Puck: eine M3 von unten
+    k -= cyl(PUCK_SCREW_D / 2, KNOB_H, Z_KNOB, px, py)
+    k -= cyl(PUCK_CBORE_D / 2, PUCK_CBORE_H, Z_KNOB, px, py)
+    k -= Rot(0, 0, PUCK_ANG) * Pos((PUCK_KEY_R + KNOB_D / 2 + 2) / 2, 0, Z_KNOB + PUCK_KEY_Z0) * Box(KNOB_D / 2 + 2 - PUCK_KEY_R, PUCK_KEY_W, KNOB_H, align=(Align.CENTER, Align.CENTER, Align.MIN))   # Nut für die Puck-Nase
     # Sicherung auf dem Stift: Madenschraube M2x4 MESSING radial bei 90° (Sechskantfläche), außen Ø2,2 bis R9, innen Kernloch
     zg = Z_KNOB + GRUB_Z
     k -= Pos(0, (KNOB_D / 2 + GRUB_R_CL) / 2, zg) * Rot(90, 0, 0) * Cylinder(GRUB_CL / 2, KNOB_D / 2 - GRUB_R_CL + 0.5)
