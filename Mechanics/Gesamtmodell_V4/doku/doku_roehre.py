@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R5'
+VERSION = 'R6'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -228,7 +228,7 @@ for t, txt in EC:
     fig.text(.04, y, t, fontsize=9.5, weight='bold'); fig.text(.15, y, txt, fontsize=9); y -= .031
 fig.text(.04, y - .02, 'Inhalt', fontsize=10, weight='bold')
 TOC = ['2 Gesamtschnitte', '3 Draufsichten Unterbau und Platte', '4 Kabelweg Sensorplatine', '5 Antenne', '6 Sensorebene', '7 Knopf, MPU, Magnete, Puck',
-       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)', '15 Schalter und LED', '16 Außenansichten', '17 Rückansicht mit Maßen']
+       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)', '15 Schalter und LED', '16 Außenansichten', '17 Rückansicht mit Maßen', f'18–{17 + len(gz.PRINT) + 1} Teileansichten']
 for i, t in enumerate(TOC): fig.text(.15 + (i // 6) * .25, y - .02 - (i % 6) * .028, t, fontsize=9)
 
 # ------------------------------------------------------------------ Seite 2: Gesamtschnitte
@@ -338,7 +338,7 @@ ax = fig.add_axes([.05, .38, .9, .5]); ax.axis('off')
 tb = ax.table(cellText=rows, colLabels=['Richtung', 'Anschlag', 'berührt'], loc='upper left', colWidths=[.2, .25, .55]); tb.auto_set_font_size(False); tb.set_fontsize(9.5); tb.scale(1, 1.45)
 fig.text(.05, .3, f'Hinweis: Der Kragen (innen R{f0(gz.COLLAR_RI)}) steht {f0(gz.COLLAR_T)} mm über der oberen Spirale. Beim Kippen setzt das Gerüst deshalb schon bei {f1(TILT_DEG)}° auf dem Kragen auf '
          f'(auf der Spirale wären es ca. {math.degrees(math.atan(s_push / (ob.KNOB_D / 2))):.0f}°).\nAb ca. {f0(s_push - gz.COLLAR_T)} mm Drücken taucht das Gerüst in den Kragen ein, '
-         f'seitlich bleiben dann {f0(gz.COLLAR_RI - ob.KNOB_D / 2)} mm. Der Puck berührt den Kragen nie vor dem Gerüst.', fontsize=9.5, va='top', linespacing=1.5)
+         f'seitlich bleiben dann {f0(gz.COLLAR_RI - ob.KNOB_D / 2)} mm. Der Puckrand liegt 0,5 mm über dem Kragen, wenn ganz gedrückt ist. Ganz gedrückt und zusätzlich über etwa 6° gekippt, kann er den Kragen um bis zu 0,3 mm vor dem Gerüst berühren. Das ist nur eine Ecklage und stört die Funktion nicht.', fontsize=9.5, va='top', linespacing=1.5)
 
 # ------------------------------------------------------------------ Seite 11: Federkennlinien
 fig = new('11  Federkennlinien', f'Balkenmodell, PLA E = 3,5 GPa (±30 %). Gestrichelt: Anschläge aus Seite 10. Ziehen: nur obere Feder, kein Anschlag; '
@@ -453,6 +453,24 @@ ax.text(xl - 2, gz.LED_Z - 4, f'LED/Lichtleiter Ø{f0(gz.LED_D)}\n{f0(gz.LED_ANG
 ax.text(0, gz.Z_USB - gz.USB_H / 2 - 2.5, 'USB-C (rot gestrichelt: Steckerhülle max.)', ha='center', va='top', fontsize=8)
 ax.text(gz.R_OUT - 1, 1, 'rechts im Bild = links am Gerät', ha='right', fontsize=7, color='#555')
 ax.set_xlim(-gz.R_OUT - 4, gz.R_OUT + 4); ax.set_ylim(-2, ZMAX + 3); ax.grid(alpha=.2); ax.set_xlabel('mm'); ax.set_ylabel('z [mm]')
+
+# ------------------------------------------------------------------ ab Seite 18: eine Seite je Teil
+PARTS = gz.PRINT + ['Z20_Puck']
+PNAME = {'Z20_Puck': 'knauf/puck/P1_Puck_Lage.step'}
+PV = [('oben', 90, 270), ('unten', -90, 270), ('vorne', 0, 270), ('hinten', 0, 90), ('links', 0, 180),
+      ('rechts', 0, 0), ('iso vorne-rechts', 30, 315), ('iso hinten-links', 30, 135), ('iso unten vorne-links', -30, 225), ('iso unten hinten-rechts', -30, 45)]
+for pg, n in enumerate(PARTS):
+    shp = P[n]; b = shp.bounding_box()
+    vs, fs = shp.tessellate(0.08, 0.3); V = np.array([[v.X, v.Y, v.Z] for v in vs]); T = V[np.array(fs)]
+    c = [(b.min.X + b.max.X) / 2, (b.min.Y + b.max.Y) / 2, (b.min.Z + b.max.Z) / 2]; h = max(b.size.X, b.size.Y, b.size.Z) / 2 * 1.05
+    fn = PNAME.get(n, f'roehre/{n}.stl')
+    fig = new(f'{18 + pg}  Teil {n.replace("_", " ")}', f'Außenmaße {f1(b.size.X)} × {f1(b.size.Y)} × {f1(b.size.Z)} mm (x × y × z), Einbaulage z {f1(b.min.Z)}–{f1(b.max.Z)}. '
+              f'Datei: mechanik/{fn}. Gezeigt in Einbaulage; vorne = 270°, hinten (USB-C) = 90°.', size=(11.69, 8.27))
+    for i, (t, el, az) in enumerate(PV):
+        ax = fig.add_axes([.005 + (i % 5) * .199, .45 - (i // 5) * .42, .195, .4], projection='3d', proj_type='ortho')
+        ax.add_collection3d(Poly3DCollection(T, facecolors=col(n), linewidths=0, shade=True, lightsource=matplotlib.colors.LightSource(az + 40, 35 if el >= 0 else -35)))
+        ax.set_xlim(c[0] - h, c[0] + h); ax.set_ylim(c[1] - h, c[1] + h); ax.set_zlim(c[2] - h, c[2] + h); ax.set_box_aspect((1, 1, 1), zoom=1.45)
+        ax.view_init(elev=el, azim=az); ax.set_axis_off(); ax.set_title(t, fontsize=9, weight='bold', y=1.0)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with PdfPages(OUT) as pdf:
