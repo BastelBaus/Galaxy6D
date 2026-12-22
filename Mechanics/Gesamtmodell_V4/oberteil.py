@@ -50,6 +50,7 @@ HOLE_CL, SOCK = _v['hole_cl'], 3.0
 CARRIER_ID = 24.0 if VARIANT == 'V4e' else 16.0   # V4e: Ø24 (Stab braucht Ø16,1; Module ab R14)
 CABLE_IN_ANG, CABLE_IN_R, CABLE_IN_D = 125.0, 24.3, 2.8   # Litzenbündel Platine -> XIAO, durch eine Aussparung im festen Rand von Spirale/Fußring (bis R26,2)
 CABLE_NOTCH_R = 26.2
+CABLE_NOTCH_W = CABLE_IN_D + 0.6
 GY273 = (18.5, 13.5, 1.6)          # tangential x radial x dick
 GY273_R = 20.8 if VARIANT == 'V4e' else 15.0     # Mitte Modul (V4e: Ecken R29,0 in Einzeltaschen der Ringwand)
 # V4e: Sensoren mittig zwischen den Schrauben (30/150/270, Schraube 270 = vorne, USB-C hinten 90)
@@ -78,7 +79,7 @@ def cable_notch(h, z0):
     """Aussparung im festen Innenrand (Ring, Spirale, Fußring) für das Litzenbündel, R bis CABLE_NOTCH_R."""
     r0 = CABLE_IN_R - CABLE_IN_D / 2 - 2.0
     return Pos(0, 0, z0) * Rot(0, 0, CABLE_IN_ANG) * Pos((r0 + CABLE_NOTCH_R) / 2, 0, 0) * \
-        Box(CABLE_NOTCH_R - r0, CABLE_IN_D + 0.6, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        Box(CABLE_NOTCH_R - r0, CABLE_NOTCH_W, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
 
 def cable_bundle(z_bot=-3.0):

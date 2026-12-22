@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R4'
+VERSION = 'R5'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -32,7 +32,7 @@ COL = {'Z1': '#90a4ae', 'Z2': '#546e7a', 'Z3': '#616161', 'Z4': '#e0e0e0', 'Z5':
        'Z9': '#cfcfcf', 'Z10': '#2e7d32', 'Z11': '#bdbdbd', 'Z12': '#ff9800', 'Z13': '#555555', 'Z14': '#777777', 'Z15': '#90caf9',
        'Z16': '#6a1b9a', 'Z17': '#e91e63', 'Z18': '#283593', 'Z19': '#c62828', 'Z20': '#b39ddb', 'Z21': '#212121', 'Z22': '#ff7043', 'Z23': '#e53935', 'Z24': '#b3e5fc'}
 LABEL = {'Z1': 'Röhre', 'Z2': 'Gewindeplatte', 'Z3': 'Eisenklotz', 'Z4': 'Einsatz', 'Z5': 'Akku', 'Z6': 'XIAO', 'Z7': 'Antenne', 'Z8': 'untere Spirale',
-         'Z9': 'Ring unten', 'Z10': 'Sensorplatine', 'Z11': 'Ring oben', 'Z12': 'obere Spirale', 'Z13': 'Stift', 'Z14': 'Hülse', 'Z15': 'Knopf-Gerüst',
+         'Z9': 'Ring unten', 'Z10': 'Sensorplatine', 'Z11': 'Ring oben', 'Z12': 'obere Spirale', 'Z13': 'Stift', 'Z14': 'Hülse', 'Z15': 'Knopf-Gerüst + Nabe',
          'Z16': 'MPU', 'Z17': 'Litzen', 'Z18': 'GY-273', 'Z19': 'Magnet', 'Z20': 'Puck', 'Z21': 'Schalter', 'Z22': 'Schiebeknopf', 'Z23': 'LED', 'Z24': 'Lichtleiter'}
 key = lambda n: n.split('_')[0]
 col = lambda n: COL[key(n)]
@@ -211,7 +211,8 @@ EC = [
     ('Federn', f'Zwei Spiralfedern 360°, Arm 1,7×3,0, Abstand {f0(H_SPR)} mm; untere Spirale z {f1(gz.Z_SPR0)}, obere z {f1(DZ + 30)}.'),
     ('Sensoren', f'3× GY-273 (QMC5883L) auf R{f1(ob.GY273_R)} bei {ANG_TXT}°, Chip z {f1(DZ + ob.Z_SENS)}. Platine Ø{f0(ob.PCB_OD)}/Ø{f0(ob.CARRIER_ID)}.'),
     ('Magnete', f'3× Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} axial auf R{f0(ob.MAG_R)} über den Sensoren, z {f1(DZ + ob.MAG_ZC)} (Abstand {f1(ob.MAG_ZC - ob.Z_SENS)} mm).'),
-    ('Knauf', f'Puck mit 1× M3×12 Messing von unten bei {f0(ob.PUCK_ANG)}°/R{f0(ob.PUCK_R)}, Nase in Nut; Madenschraube M2×4 Messing bei 90° auf dem Stift.'),
+    ('Knauf', f'Puck mit 1× M3×8 Messing von unten bei {f0(ob.PUCK_ANG)}°/R{f0(ob.PUCK_R)}, Nase in Nut; Madenschraube M2×4 Messing in der Nabe bei 90° (vor dem Puck über den Kragen anziehen).'),
+    ('Platte', f'Gewindeplatte {f0(gz.LID_T)} mm: Münzschlitz {f0(gz.COIN_SLOT[0])}×{f1(gz.COIN_SLOT[1])}×{f0(gz.COIN_SLOT[2])} außen, innen 3 Brückenfedern mit Noppe {f1(gz.LID_BUMP)} mm (Vorspannung, danach Anschlag).'),
     ('Anschläge', f'Drücken {f1(s_push)} mm ({h_push[0]} auf {h_push[1]}). Kippen ±{f1(TILT_DEG)}° ({STOP[("Roll", 1)][1][0]} auf {STOP[("Roll", 1)][1][1]}).'),
     ('', f'Seitlich ±{f1(s_x)} mm (X) / ±{f1(s_y)} mm (Y): {h_x[0]} an {h_x[1]}. Drehen (Yaw) und Ziehen: kein fester Anschlag.'),
     ('Ziehen', f'Nur obere Feder ({KU_Z:.2f} N/mm), kein Flansch, kein fester Anschlag. Nach {f0(PULL_OUT)} mm verlässt der Stift die untere Nabe.'),
@@ -224,11 +225,11 @@ fig = new(f'Galaxy6D – Gesamtdoku Röhren-Konzept {VERSION}', 'Ein Stand für 
           '(gehaeuse_zylinder.py, oberteil.py, Puck-STEP).\nz = Höhe ab Unterkante Röhre. Blick von oben: hinten (USB-C) oben im Bild.')
 y = .84
 for t, txt in EC:
-    fig.text(.04, y, t, fontsize=10, weight='bold'); fig.text(.15, y, txt, fontsize=9.5); y -= .036
+    fig.text(.04, y, t, fontsize=9.5, weight='bold'); fig.text(.15, y, txt, fontsize=9); y -= .031
 fig.text(.04, y - .02, 'Inhalt', fontsize=10, weight='bold')
 TOC = ['2 Gesamtschnitte', '3 Draufsichten Unterbau und Platte', '4 Kabelweg Sensorplatine', '5 Antenne', '6 Sensorebene', '7 Knopf, MPU, Magnete, Puck',
-       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)', '15 Schalter und LED']
-for i, t in enumerate(TOC): fig.text(.15 + (i // 7) * .3, y - .02 - (i % 7) * .03, t, fontsize=9.5)
+       '8 Explosion in Montagereihenfolge', '9 Alle Ebenen von oben', '10 Anschläge', '11 Federkennlinien', '12 Sensorkennlinien Translation', '13 Sensorkennlinien Drehung', '14 Knauf (Puck)', '15 Schalter und LED', '16 Außenansichten', '17 Rückansicht mit Maßen']
+for i, t in enumerate(TOC): fig.text(.15 + (i // 6) * .25, y - .02 - (i % 6) * .028, t, fontsize=9)
 
 # ------------------------------------------------------------------ Seite 2: Gesamtschnitte
 fig = new('2  Gesamtschnitte', f'Außen nur Röhre und Gewindeplatte. Alle Teile von unten eingeschoben, die Platte spannt über den Klotz den Stapel gegen den Kragen. XIAO neben dem Akku. '
@@ -298,10 +299,10 @@ b = fig.add_axes([.52, .06, .45, .83]); sect(b, ob.PUCK_ANG, f'Schnitt durch die
 # ------------------------------------------------------------------ Seite 8: Explosion
 ORDER = [('1 Röhre (kopfüber)', ['Z1']), ('2 obere Spirale', ['Z12']), ('3 Ring oben', ['Z11']), ('4 Sensorplatine + 3× GY-273 + Litzen', ['Z10', 'Z18', 'Z17']), ('5 Ring unten', ['Z9']),
          ('6 Stift (von unten)', ['Z13']), ('7 untere Spirale', ['Z8']), ('8 Einsatz + XIAO + Antenne + Schalter + LED', ['Z4', 'Z6', 'Z7', 'Z21', 'Z23']), ('9 Akku', ['Z5']), ('10 Eisenklotz', ['Z3']),
-         ('11 Gewindeplatte', ['Z2']), ('12 Hülse, Knopf-Gerüst, MPU, Magnete (von oben)', ['Z14', 'Z15', 'Z16', 'Z19']), ('13 Puck, M3 von unten', ['Z20']), ('14 Schiebeknopf + Lichtleiter (von außen)', ['Z22', 'Z24'])]
-fig = new('8  Explosion in Montagereihenfolge', 'Röhre kopfüber hinlegen, 2–11 der Reihe nach von unten einschieben (Rippen in die Nuten; untere Spirale über das Stiftende schieben), Platte einschrauben. Umdrehen, 12 aufsetzen '
-          '(Madenschraube), 13 Puck aufstecken und mit der M3 verschrauben, 14 Schiebeknopf auf den Schalterhebel stecken und Lichtleiter eindrücken.', size=(8.27, 11.69))
-ax = fig.add_axes([.02, .02, .96, .9]); pl, pr = vplane(90); top = -1e9; gap = 4
+         ('11 Gewindeplatte', ['Z2']), ('12 Knopf-Gerüst mit Nabe, MPU, Magnete (von oben)', ['Z15', 'Z16', 'Z19']), ('13 Puck, M3 von unten', ['Z20']), ('14 Lichtleiter (von außen)', ['Z24'])]
+fig = new('8  Explosion in Montagereihenfolge', 'Röhre kopfüber hinlegen, Schiebeknopf von innen in die Wandtasche legen (Schalter und Knopf auf AUS), 2–11 der Reihe nach von unten einschieben (Rippen in die Nuten; untere Spirale über das Stiftende schieben), Platte einschrauben. Umdrehen, 12 aufsetzen '
+          '(Madenschraube), 13 Puck aufstecken und mit der M3 verschrauben, 14 Lichtleiter eindrücken.', size=(8.27, 11.69))
+ax = fig.add_axes([.02, .02, .96, .86]); pl, pr = vplane(90); top = -1e9; gap = 4
 order_z = [ORDER[i] for i in (10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 12)]   # 14 (Schiebeknopf, Lichtleiter) siehe Seite 15
 for lab, keys in order_z:
     z0, z1 = zr(keys)
@@ -316,7 +317,7 @@ ax.text(-37, -2, '← VORNE', fontsize=8, weight='bold'); ax.text(37, -2, 'HINTE
 # ------------------------------------------------------------------ Seite 9: Ebenen
 LAY = [('Gewindeplatte', ['Z2'], 1.0), ('Eisenklotz', ['Z3'], 8.5), ('Akku/XIAO/Antenne', ['Z4', 'Z5', 'Z6', 'Z7', 'Z1'], gz.Z_ANT + 1.5), ('Akkukasten oben', ['Z4', 'Z5', 'Z7', 'Z1', 'Z17'], gz.Z_LIP - .3),
        ('untere Spirale', ['Z8', 'Z13', 'Z17', 'Z1'], gz.Z_SPR0 + 1.5), ('Ring unten', ['Z9', 'Z13', 'Z17', 'Z1'], DZ + ob.Z_SPACER0 + 2), ('Sensorplatine', ['Z10', 'Z9', 'Z13', 'Z1'], DZ + ob.Z_CARRIER + .8),
-       ('GY-273 + Ring oben', ['Z18', 'Z11', 'Z13', 'Z1'], zz), ('Ring oben', ['Z11', 'Z13', 'Z1'], DZ + 25), ('obere Spirale', ['Z12', 'Z13', 'Z1'], DZ + 31.5), ('Kragen + Hülse', ['Z1', 'Z14', 'Z13'], gz.Z_TOP - 1),
+       ('GY-273 + Ring oben', ['Z18', 'Z11', 'Z13', 'Z1'], zz), ('Ring oben', ['Z11', 'Z13', 'Z1'], DZ + 25), ('obere Spirale', ['Z12', 'Z13', 'Z1'], DZ + 31.5), ('Kragen + Nabe', ['Z1', 'Z15', 'Z13'], gz.Z_TOP - 1),
        ('Knopf-Gerüst unten', ['Z15', 'Z13'], Z_KNOB + 2), ('Gerüst + Magnete', ['Z20', 'Z15', 'Z19'], DZ + ob.MAG_ZC + .37), ('MPU + Puck', ['Z20', 'Z15', 'Z16'], bb['Z16_GY521'].min.Z + .53),
        ('Puck oben', ['Z20'], Z_PUCK1 - 2)]
 fig = new('9  Alle Ebenen von oben', 'Waagerechte Schnitte durch das montierte Gerät, von unten nach oben. Hinten (USB-C) oben im Bild.', size=(11.69, 9.5))
@@ -385,21 +386,73 @@ for pg, idx in ((12, (0, 1, 2)), (13, (3, 4, 5))):
     fig.text(.42, .1, f'Größter Wert aller Einzelachsen {BMAX:.2f} G, in kombinierten Ecklagen {corner:.2f} G (Bereich ±8 G).', fontsize=8.5)
 
 # ------------------------------------------------------------------ Seite 14: Knauf
-PM = '/mnt/project-files/mechanik/knauf/puck/puck_montage.png'
+PM = '/mnt/project-files/mechanik/knauf/puck/puck_flach_montage.png'
 fig = new('14  Knauf (Puck)', f'Puck Ø{f1(bb["Z20_Puck"].max.X * 2) if "Z20_Puck" in bb else "?"} über dem Knopf-Gerüst, stabile Passung mit Quetschrippen und Nase in der Nut bei {f0(ob.PUCK_ANG)}°. '
-          f'Eine M3×12 Messing von unten (Einschmelzmutter M3 im Puck). Madenschraube M2×4 Messing sichert das Gerüst auf dem Stift.')
+          f'Eine M3×8 Messing von unten (Einschmelzmutter M3 im Puck). Madenschraube M2×4 Messing sichert das Gerüst auf dem Stift.')
 if os.path.exists(PM):
     ax = fig.add_axes([.02, .03, .96, .88]); ax.imshow(mpimg.imread(PM)); ax.axis('off')
 
 # ------------------------------------------------------------------ Seite 15: Schalter und LED
-fig = new('15  Schalter und LED', f'Aus dem Schaltplan: J4 „BAT2ESP“ = Schalter zwischen Akku und XIAO, J5 „LED_“ an D1. Schalter und LED sitzen in Haltern am Einsatz; Hebel und LED enden innerhalb der Röhre, '
-          f'daher lässt sich der Einsatz weiter von unten einschieben. Danach von außen: Schiebeknopf auf den Hebel stecken (Weg {f0(gz.SW_TRAVEL)} mm), Lichtleiter Ø3 (Acrylstab, {f0(gz.WALL)} mm) eindrücken. '
+fig = new('15  Schalter und LED', f'Aus dem Schaltplan: J4 „BAT2ESP“ = Schalter zwischen Akku und XIAO, J5 „LED_“ an D1. Schalter und LED sitzen in Haltern am Einsatz. Der Schiebeknopf wird vorher von innen in die Wandtasche gelegt '
+          f'(Flansch innen hält ihn, außen in einer Mulde {f1(gz.SW_MULDE[0])} mm tief, steht nicht vor); beim Einschieben des Einsatzes läuft der Hebel durch eine Nut von unten in die Gabel des Knopfs '
+          f'(Schalter und Knopf vorher beide auf AUS). Weg {f0(gz.SW_TRAVEL)} mm. Lichtleiter Ø3 (Acrylstab, {f1(gz.WALL)} mm) zuletzt von außen eindrücken. '
           f'Annahme: Schalter SS-12D00G3, LED 3 mm – Maße am echten Teil prüfen.')
 a = fig.add_axes([.03, .06, .45, .83]); plan(a, gz.SW_Z); top_labels(a); a.set_xlim(-5, 38); a.set_ylim(0, 38)
 for ang, t in ((gz.SW_ANG, 'Schalter'), (gz.LED_ANG, 'LED')):
     x, y = ob.polar(gz.R_OUT + 3, ang); a.text(x, y, t, fontsize=8, ha='left')
 a.set_title(f'Draufsicht z {f1(gz.SW_Z)} (hinten rechts)', fontsize=10)
 b = fig.add_axes([.52, .06, .45, .83]); sect(b, gz.SW_ANG, f'Schnitt durch den Schalter ({f0(gz.SW_ANG)}°)', ylim=(gz.Z_BTOP - 4, gz.Z_SPR0 + 2)); b.set_xlim(10, 40)
+
+# ------------------------------------------------------------------ Seite 16: Außenansichten
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+OUTER = [n for n in P if key(n) in ('Z1', 'Z2', 'Z20', 'Z22', 'Z24', 'Z15')]
+TRI = []
+for n in OUTER:
+    vs, fs = P[n].tessellate(0.15, 0.4)
+    V = np.array([[v.X, v.Y, v.Z] for v in vs]); TRI.append((V[np.array(fs)], col(n)))
+ALLT = np.concatenate([T for T, c in TRI]); ALLC = sum([[c] * len(T) for T, c in TRI], [])
+fig = new('16  Außenansichten', f'Komplettes Gerät in voller Höhe (z 0 bis {f1(ZMAX)}), Ø{f1(gz.OD)}. Hinten: USB-C-Durchbruch {f0(gz.USB_W)}×{f0(gz.USB_H)} (Mitte z {f1(gz.Z_USB)}), '
+          f'gestrichelt die größte Steckerhülle nach USB-C-Norm 12,35×6,5; Schalter-Mulde {f0(gz.SW_MULDE[1])}×{f0(gz.SW_MULDE[2])} und Lichtleiter Ø{f0(gz.LED_D)} rechts daneben.', size=(11.69, 9.5))
+VIEWS = [('vorne', 0, 270), ('hinten', 0, 90), ('links', 0, 180), ('rechts', 0, 0), ('oben', 90, 270), ('unten', -90, 270)]
+for i, (t, el, az) in enumerate(VIEWS):
+    ax = fig.add_axes([.01 + (i % 3) * .33, .48 - (i // 3) * .45, .32, .42], projection='3d', proj_type='ortho')
+    ax.add_collection3d(Poly3DCollection(ALLT, facecolors=ALLC, linewidths=0, shade=True, lightsource=matplotlib.colors.LightSource(az + 30, 40)))
+    ax.set_xlim(-37, 37); ax.set_ylim(-37, 37); ax.set_zlim(ZMAX / 2 - 37, ZMAX / 2 + 37); ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=el, azim=az); ax.set_axis_off(); ax.set_title(t, fontsize=11, weight='bold')
+    if t == 'hinten':                                                   # Maße USB-C (Blick von hinten: +x nach links)
+        for (w, h, ls, lab) in ((gz.USB_W, gz.USB_H, '-', f'{f0(gz.USB_W)}×{f0(gz.USB_H)}'), (12.35, 6.5, '--', 'Hülle 12,35×6,5')):
+            xs = np.array([-w / 2, w / 2, w / 2, -w / 2, -w / 2]); zs = gz.Z_USB + np.array([-h / 2, -h / 2, h / 2, h / 2, -h / 2])
+            ax.plot(xs, np.full(5, gz.R_OUT + 1), zs, color='k', ls=ls, lw=1)
+        ax.text(0, gz.R_OUT + 1, gz.Z_USB - gz.USB_H / 2 - 4, f'USB-C {f0(gz.USB_W)}×{f0(gz.USB_H)}\nHülle max. 12,35×6,5', fontsize=7, ha='center')
+
+# ------------------------------------------------------------------ Seite 17: Rückansicht mit Maßen
+from matplotlib.patches import Rectangle, Ellipse
+fig = new('17  Rückansicht mit Maßen (USB-C, Schalter, LED)', f'Blick von hinten (90°), Maße in mm aus dem Modell. Die Steckerhülle (max. 12,35×6,5 nach USB-C-Norm) passt mit '
+          f'{f1((gz.USB_W - 12.35) / 2)} mm seitlich und {f1((gz.USB_H - 6.5) / 2)} mm oben/unten Luft durch die ganze Wand; das Metall steckt {f1(6.65)} mm tief, die Buchse liegt {f1(gz.R_OUT - gz.XIAO_Y1 - 1.2)} mm hinter der Außenfläche.')
+ax = fig.add_axes([.06, .06, .88, .82]); ax.set_aspect('equal')
+ax.add_patch(Rectangle((-gz.R_OUT, 0), 2 * gz.R_OUT, gz.Z_TOP, fc='#cfd8dc', ec='k'))
+pb = bb['Z20_Puck'] if 'Z20_Puck' in bb else None
+if pb: ax.add_patch(Rectangle((pb.min.X, pb.min.Z), pb.max.X - pb.min.X, pb.max.Z - pb.min.Z, fc='#d1c4e9', ec='k'))
+ax.add_patch(Rectangle((-ob.KNOB_D / 2, Z_KNOB), ob.KNOB_D, min(ob.KNOB_H, (pb.min.Z - Z_KNOB) if pb else ob.KNOB_H), fc='#bbdefb', ec='k'))
+ax.add_patch(Rectangle((-gz.USB_W / 2, gz.Z_USB - gz.USB_H / 2), gz.USB_W, gz.USB_H, fc='#37474f', ec='k'))
+ax.add_patch(Rectangle((-12.35 / 2, gz.Z_USB - 3.25), 12.35, 6.5, fill=False, ec='#ff5252', ls='--', lw=1.2))
+ax.add_patch(Rectangle((-8.94 / 2, gz.Z_USB - 1.6), 8.94, 3.2, fc='#9e9e9e', ec='k', lw=.5))
+xs = -gz.R_OUT * math.cos(math.radians(gz.SW_ANG)); ws = gz.SW_MULDE[1] * math.sin(math.radians(gz.SW_ANG))
+ax.add_patch(Rectangle((xs - ws / 2, gz.SW_Z - gz.SW_MULDE[2] / 2), ws, gz.SW_MULDE[2], fc='#90a4ae', ec='k'))
+ax.add_patch(Rectangle((xs - gz.SW_KNOB_STEM[0] * math.sin(math.radians(gz.SW_ANG)) / 2, gz.SW_Z - gz.SW_KNOB_STEM[1] / 2), gz.SW_KNOB_STEM[0] * math.sin(math.radians(gz.SW_ANG)), gz.SW_KNOB_STEM[1], fc='#ff7043', ec='k'))
+xl = -gz.R_OUT * math.cos(math.radians(gz.LED_ANG))
+ax.add_patch(Ellipse((xl, gz.LED_Z), gz.LED_D * math.sin(math.radians(gz.LED_ANG)), gz.LED_D, fc='#b3e5fc', ec='k'))
+def dim(x0, y0, x1, y1, t, off=(0, 0), **k):
+    ax.annotate('', (x0, y0), (x1, y1), arrowprops=dict(arrowstyle='<->', lw=.8)); ax.text((x0 + x1) / 2 + off[0], (y0 + y1) / 2 + off[1], t, ha='center', va='center', fontsize=8.5, bbox=dict(fc='w', ec='none', pad=.5))
+dim(-gz.USB_W / 2, gz.Z_USB + gz.USB_H / 2 + 2, gz.USB_W / 2, gz.Z_USB + gz.USB_H / 2 + 2, f'{f1(gz.USB_W)}')
+dim(gz.USB_W / 2 + 2, gz.Z_USB - gz.USB_H / 2, gz.USB_W / 2 + 2, gz.Z_USB + gz.USB_H / 2, f'{f1(gz.USB_H)}', off=(2.5, 0))
+dim(gz.USB_W / 2 + 6, 0, gz.USB_W / 2 + 6, gz.Z_USB, f'z {f1(gz.Z_USB)}', off=(3.5, 0))
+dim(xs - ws / 2, gz.SW_Z + gz.SW_MULDE[2] / 2 + 2, xs + ws / 2, gz.SW_Z + gz.SW_MULDE[2] / 2 + 2, f'Mulde {f0(gz.SW_MULDE[1])}×{f0(gz.SW_MULDE[2])}', off=(0, 1.8))
+ax.text(xs, gz.SW_Z - gz.SW_MULDE[2] / 2 - 2.5, f'Schalter\n{f0(gz.SW_ANG)}°, Weg {f0(gz.SW_TRAVEL)}', ha='center', va='top', fontsize=8)
+ax.text(xl - 2, gz.LED_Z - 4, f'LED/Lichtleiter Ø{f0(gz.LED_D)}\n{f0(gz.LED_ANG)}°', ha='center', va='top', fontsize=8)
+ax.text(0, gz.Z_USB - gz.USB_H / 2 - 2.5, 'USB-C (rot gestrichelt: Steckerhülle max.)', ha='center', va='top', fontsize=8)
+ax.text(gz.R_OUT - 1, 1, 'rechts im Bild = links am Gerät', ha='right', fontsize=7, color='#555')
+ax.set_xlim(-gz.R_OUT - 4, gz.R_OUT + 4); ax.set_ylim(-2, ZMAX + 3); ax.grid(alpha=.2); ax.set_xlabel('mm'); ax.set_ylabel('z [mm]')
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with PdfPages(OUT) as pdf:

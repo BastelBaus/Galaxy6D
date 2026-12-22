@@ -16,6 +16,14 @@ import spiralfeder as sf
 import oberteil as ob
 # Röhre innen R30,1: Sensoren 0,8 mm nach innen, Magnete mit, Platine Ø56 (Werte nur für die Röhre, V4e bleibt)
 ob.GY273_R, ob.MAG_R, ob.PCB_OD, ob.PCB_SEAT = 20.0, 21.2, 56.0, 28.2
+# Sensorlitzen weg von der Antenne: bei 15° (Lücke zwischen den Federarmen, rechts hinten neben dem XIAO), Durchgang 5,2 breit,
+# in der Spirale erst ab R22 (Federarm bleibt >= 1,2 mm frei)
+ob.CABLE_IN_ANG, ob.CABLE_NOTCH_W = 15.0, 5.2
+# Knopf flacher: Platte 8 statt 12 (Magnethöhe bleibt), Hülse fest als Nabe am Gerüst, Puck-Schraube M3x8
+ob.KNOB_H = 8.0
+HUB_R, GRUB_ZB, KEY_H = 5.75, 3.0, 3.0
+ob.PUCK_CBORE_H = 4.0                          # Senkung 4 (Kopf 1 mm versenkt, M3x8 ragt 4 mm in die Mutter)
+sf.LITZE_ANG, sf.LITZE_W, sf.LITZE_R0 = 15.0, 5.2, 22.0
 
 # --- Röhre
 OD = 70.0; R_OUT = OD / 2
@@ -23,9 +31,13 @@ R_IN = 30.3; WALL = R_OUT - R_IN            # innen Ø60,6: Eisenklotz Ø60 lock
 CL = 0.2; R_PART = R_IN - CL                # 30,1 Außenradius aller Einlegeteile
 THREAD_H, THREAD_D = 4.0, 1.0               # Gewinde unten (ca. M68x1,5, hier als Ring vereinfacht)
 COLLAR_T, COLLAR_RI = 2.0, 27.0             # Kragen oben (Knopf R25 bleibt frei), über der oberen Spirale
-COLLAR_FLAT, COLLAR_CH = 28.3, 2.0          # darunter Schräge 45° von der Wand bis R28,3 (druckbar ohne Stütze), Spirale oben passend angefast
-RIB_ANG, RIB_W, RIB_D = (0.0, 270.0), 3.0, 1.5   # Führungsrippen innen, 2 Stück, unsymmetrisch -> nur eine Einbaulage
+COLLAR_FLAT, COLLAR_CH = 28.3, 2.0
+                                            # darunter Schräge 45° von der Wand bis R28,3 (druckbar ohne Stütze), Spirale oben passend angefast
+RIB_ANG, RIB_W, RIB_D = (0.0, 270.0), 3.0, 1.5   # Führungsrippen AN DEN EINLEGETEILEN, Nuten in der Röhrenwand; 2 Stück unsymmetrisch -> nur eine Einbaulage
 # --- Deckel
+COIN_SLOT = (25.0, 2.5, 2.0)                 # Münzschlitz in der Gewindeplatte: lang, breit, tief
+LID_SPR = (16.0, 4.0, 0.8, 0.6)              # Brückenfeder: Spannweite, Breite, Dicke, Schlitz
+LID_SPR_ANG, LID_SPR_R, LID_BUMP = (30.0, 150.0, 270.0), 22.0, 0.4   # Noppe Ø3 x 0,4 = Federweg (Dehnung ca. 1,5 %, ca. 10 N je Feder)
 LID_T = THREAD_H                             # flache Gewindeplatte, wird unten bündig eingeschraubt
 # --- Unterbau
 BLOCK_D, BLOCK_H = 60.0, 12.0
@@ -35,10 +47,10 @@ BAT = (46.0, 25.0, 10.0); BAT_ANG = 0.0
 FR_W, FR_CL, LIP = 1.2, 0.3, 0.8             # Akkukasten: Wand, Luft, Deckelstreifen oben
 XIAO = (21.0, 17.8, 4.5); XIAO_Y1 = 28.0     # Platine hinten an der Wand, USB-C nach hinten (90°)
 SHELF_T = 1.0
-INS_RI = 28.5                                # Innenradius Einsatzwand (Akkukasten und XIAO stoßen hinein)
-LEDGE_RI, LEDGE_CH = 26.0, 2.5               # Auflage des Einsatzes auf dem Klotz: Kante innen bis R26 mit 45°-Schräge zur Wand
+INS_RI = 27.6                                # Innenradius Einsatzwand, Wand 2,5 (Akkukasten und XIAO stoßen hinein)
+LEDGE_RI, LEDGE_CH = 26.0, 2.5               # Auflage auf dem Klotz: Kante innen bis R26, darüber Keil außen bündig zur Wand, nach innen abfallend
 ANT_L, ANT_H, ANT_T = 40.5, 20.3, 0.2
-ANT_R = INS_RI + 0.4
+ANT_R = 28.7                                 # Antenne möglichst weit außen (Abstand Akku), Nut bis R29,0, dahinter 1,1 mm Wand
 ANT_MID = 154.0                              # hinten links, weg vom Akku (Akkukante >= 4,4 mm)
 STEM_EXT = 3.0                               # Stift ragt 3 mm unter die untere Spirale (kein Flansch): beim Ziehen erst nach 3+3 mm aus der Nabe
 WIRE_SLOT_W, WIRE_SLOT_H = 2.4, 2.0          # Schlitz am Stiftende: MPU-Litzen gehen seitlich nach hinten (90°) raus
@@ -50,7 +62,8 @@ Z_SPR0 = Z_LIP + 1.0 + STEM_EXT + 6.0
 DZ = Z_SPR0 - 6.0                            # oberteil.py-Koordinaten (Stapel) -> global
 Z_SPR1_TOP = DZ + 33.0
 Z_TOP = Z_SPR1_TOP + COLLAR_T
-USB_W, USB_H = 11.0, 6.0
+RIB_ZMAX = Z_SPR1_TOP - COLLAR_CH - 0.3          # Rippen enden unter der Kragenschräge
+USB_W, USB_H = 14.0, 8.0                     # Durchbruch für die Steckerhülle (USB-C max. 12,35 x 6,5), ganz durch die Wand
 PUCK_STEP = '/mnt/project-files/mechanik/knauf/puck/P1_Puck_Lage.step'
 # --- Schalter und LED (Schaltplan: J4 BAT2ESP = Schalter zwischen Akku und XIAO, J5 LED_ an D1)
 # Mini-Schiebeschalter SS-12D00G3 (Körper 8,6x3,6x3,5, Hebel 1,5x1,2x3, Weg 2) im Halter am Einsatz, Hebel radial nach außen,
@@ -58,8 +71,13 @@ PUCK_STEP = '/mnt/project-files/mechanik/knauf/puck/P1_Puck_Lage.step'
 SW_ANG, SW_Z = 55.0, 22.0
 SW_BODY = (3.5, 8.6, 3.6)            # radial, tangential, hoch
 SW_LEV = (3.0, 1.5, 1.2); SW_TRAVEL = 2.0
-SW_KNOB_STEM = (3.2, 3.0)           # Schiebeknopf: Steg tangential x hoch
-SW_GRIP = (1.6, 9.0, 5.0)           # Griff außen: radial, tangential, hoch
+# Schiebeknopf: von innen in eine Tasche der Röhrenwand gelegt (Flansch innen hält ihn), Steg im Schlitz endet in einer Mulde
+# außen 0,3 mm unter der Oberfläche (steht nicht vor). Innen bündig mit der Wand, Gabel nach unten offen: beim Einschieben des
+# Einsatzes läuft der Schalterhebel durch eine Nut in der Röhrenwand von unten in die Gabel.
+SW_KNOB_STEM = (3.2, 4.0)           # Steg tangential x hoch
+SW_FLANGE = (1.0, 8.0, 6.0)         # Flansch: radial, tangential, hoch
+SW_MULDE = (1.5, 12.0, 9.0)         # Mulde außen: Tiefe, tangential, hoch
+SW_LEV_IN = 1.3                     # Hebel ragt so weit in die Wand (in die Gabel)
 # LED 3 mm im Halter am Einsatz, Kopf bündig an der Röhre innen, Lichtleiter Ø3 (Acrylstab) von außen in die Bohrung
 LED_ANG, LED_Z = 35.0, 22.0
 LED_D, LED_L, LED_FL = 3.0, 5.3, 3.8
@@ -80,11 +98,19 @@ def sector(r_in, r_out, h, z, a0, a1):
     return Pos(0, 0, z) * extrude(sk.sketch, h)
 
 
-def rib_cut(h, z, extra=0.4):
-    """Nuten für die Führungsrippen in einem Einlegeteil."""
+def rib_add(p, h, z):
+    """Führungsrippen außen an einem Einlegeteil (laufen in Nuten der Röhrenwand), höchstens bis RIB_ZMAX."""
+    h = min(h, RIB_ZMAX - z)
+    for a in RIB_ANG:
+        p += Pos(0, 0, z) * Rot(0, 0, a) * Pos((R_PART - 0.6 + R_IN + RIB_D) / 2, 0, 0) * Box(R_IN + RIB_D - R_PART + 0.6, RIB_W, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return p
+
+
+def rib_grooves():
+    """Nuten in der Röhrenwand von unten bis RIB_ZMAX (laufen durch das Gewinde: unterbrochenes Gewinde, unkritisch)."""
     out = None
     for a in RIB_ANG:
-        b = Pos(0, 0, z) * Rot(0, 0, a) * Pos(R_IN - RIB_D / 2 - extra / 2, 0, 0) * Box(RIB_D + extra + 0.4, RIB_W + extra, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        b = Rot(0, 0, a) * Pos((R_IN - 0.2 + R_IN + RIB_D + 0.3) / 2, 0, 0) * Box(RIB_D + 0.5, RIB_W + 0.4, RIB_ZMAX + 0.3, align=(Align.CENTER, Align.CENTER, Align.MIN))
         out = b if out is None else out + b
     return out
 
@@ -95,10 +121,17 @@ Z_ANT = Z_BTOP + SHELF_T                     # XIAO-Unterkante
 Z_ANTENNA = Z_BTOP + 3.0                     # Antenne 3 mm über dem Eisenklotz (Nut reicht bis in die untere Spirale)
 
 
-def ant_groove(h, z): return sector(INS_RI - 0.1, INS_RI + 0.9, h, z, ANT_A0 - 2, ANT_A1 + 2)
+def ant_groove(h, z): return sector(INS_RI - 0.1, ANT_R + 0.3, h, z, ANT_A0 - 2, ANT_A1 + 2)
 
 
-def usb_cut(): return box(USB_W, 2 * WALL + 8, USB_H, 0, R_IN, Z_ANT + 1.2 + 1.6 - USB_H / 2)
+Z_USB = Z_ANT + 1.2 + 1.6                    # Mitte USB-C-Buchse
+def usb_cut(): return box(USB_W, 2 * WALL + 8, USB_H, 0, R_IN, Z_USB - USB_H / 2)
+
+
+def usb_plug():
+    """Prüfkörper USB-C-Stecker: Metall 8,4x2,6 in der Buchse, Hülle 12,35x6,5 ab 0,3 mm vor der Buchse nach außen."""
+    y0 = XIAO_Y1 + 1.2
+    return box(8.4, 6.5, 2.6, 0, y0 - 6.5 / 2 + 6.5, Z_USB - 1.3) - box(9, 6.6, 3, 0, y0 - 3.3, Z_USB - 1.5) + box(12.35, 15, 6.5, 0, y0 + 0.3 + 7.5, Z_USB - 3.25)
 
 
 def radial(a, z, sh):
@@ -110,7 +143,7 @@ def rbox(r0, r1, w, h, z, a): return radial(a, z, Pos((r0 + r1) / 2, 0, 0) * Box
 def rcyl(r0, r1, d, z, a): return radial(a, z, Pos((r0 + r1) / 2, 0, 0) * Rot(0, 90, 0) * Cylinder(d / 2, r1 - r0))
 
 
-SW_TIP = R_IN - 0.3                     # Hebelspitze innerhalb der Röhre
+SW_TIP = R_IN + SW_LEV_IN               # Hebelspitze in der Gabel des Knopfs (Hebel läuft in einer Wandnut)
 SW_R1 = SW_TIP - SW_LEV[0]              # Vorderseite Schalterkörper
 SW_R0 = SW_R1 - SW_BODY[0]
 LED_R1 = R_PART - 0.1                   # LED-Kopf
@@ -122,10 +155,12 @@ def switch():
 
 
 def switch_knob():
-    """Aufsteck-Schiebeknopf (Druckteil): Steg durch den Röhrenschlitz, Loch für den Hebel, Griff außen."""
-    k = rbox(SW_TIP - 1.5, R_OUT + 0.2, SW_KNOB_STEM[0], SW_KNOB_STEM[1], SW_Z, SW_ANG)
-    k += rbox(R_OUT + 0.2, R_OUT + 0.2 + SW_GRIP[0], SW_GRIP[1], SW_GRIP[2], SW_Z, SW_ANG)
-    k -= rbox(SW_TIP - 1.6, SW_TIP + 0.1, SW_LEV[1] + 0.1, SW_LEV[2] + 0.1, SW_Z, SW_ANG)   # Hebelaufnahme (leichte Presspassung)
+    """Schiebeknopf (Druckteil): Flansch innen in der Wandtasche, Steg durch den Schlitz bis in die Mulde, Gabel nach unten offen."""
+    r0 = R_IN + 0.05
+    k = rbox(r0, r0 + SW_FLANGE[0], SW_FLANGE[1], SW_FLANGE[2], SW_Z, SW_ANG)
+    k += rbox(r0 + SW_FLANGE[0] - 0.01, R_OUT - 0.3, SW_KNOB_STEM[0], SW_KNOB_STEM[1], SW_Z, SW_ANG)
+    zb, zt = SW_Z - SW_FLANGE[2] / 2 - 1, SW_Z + SW_LEV[2] / 2 + 0.15   # Gabel: Schlitz für den Hebel, nach unten offen
+    k -= rbox(r0 - 0.1, SW_TIP + 0.25, SW_LEV[1] + 0.25, zt - zb, (zt + zb) / 2, SW_ANG)
     return k
 
 
@@ -147,15 +182,29 @@ def holders():
 
 
 def sw_led_cuts():
-    """Schlitz für den Schiebeknopf und Bohrung für den Lichtleiter (Röhre und Einsatz)."""
-    c = rbox(SW_R1 - 0.1, R_OUT + 1, SW_KNOB_STEM[0] + SW_TRAVEL + 0.4, SW_KNOB_STEM[1] + 0.4, SW_Z, SW_ANG)
+    """Einsatz: Durchgang für den Schalterhebel und die LED."""
+    c = rbox(SW_R1 - 0.1, R_PART + 1, SW_LEV[1] + SW_TRAVEL + 0.6, SW_LEV[2] + 0.6, SW_Z, SW_ANG)
+    c += rbox(SW_R0 - 0.1, SW_R1 + 0.1, SW_BODY[1] + 0.3, SW_BODY[2] + 0.3, SW_Z, SW_ANG)
     c += rcyl(LED_R1 - 0.05, R_OUT + 1, LED_D + 0.15, LED_Z, LED_ANG)
     return c
 
 
-def cone(r_in, r_out, z0, z1, up):
-    """Dreiecksring (Rotationskörper): up=True -> Schräge steigt nach innen (Material außen unten bis innen oben)."""
-    pts = [(r_out, z0), (r_out, z1), (r_in, z1)] if up else [(r_in, z0), (r_out, z0), (r_in, z1)]
+def tube_sw_led_cuts():
+    """Röhre: Tasche innen für den Knopf-Flansch, Schlitz, Mulde außen, Hebelnut von unten, Bohrung Lichtleiter."""
+    tw = SW_TRAVEL + 0.4
+    c = rbox(R_IN - 0.2, R_IN + SW_FLANGE[0] + 0.2, SW_FLANGE[1] + tw, SW_FLANGE[2] + 0.4, SW_Z, SW_ANG)
+    c += rbox(R_IN, R_OUT + 1, SW_KNOB_STEM[0] + tw, SW_KNOB_STEM[1] + 0.4, SW_Z, SW_ANG)
+    c += rbox(R_OUT - SW_MULDE[0], R_OUT + 1, SW_MULDE[1], SW_MULDE[2], SW_Z, SW_ANG)
+    c += rbox(R_IN - 0.2, SW_TIP + 0.4, SW_LEV[1] + tw, SW_Z + 0.1, (SW_Z + 0.1) / 2 - 0.05, SW_ANG)       # Hebelnut von unten
+    c += rcyl(LED_R1 - 0.05, R_OUT + 1, LED_D + 0.15, LED_Z, LED_ANG)
+    return c
+
+
+def cone(r_in, r_out, z0, z1, up, outer_high=False):
+    """Dreiecksring (Rotationskörper): up=True -> Material außen unten bis innen oben (Kragen);
+    outer_high=True -> außen hoch, fällt nach innen ab (Keil auf dem Klotz)."""
+    if outer_high: pts = [(r_in, z0), (r_out, z0), (r_out, z1)]
+    else: pts = [(r_out, z0), (r_out, z1), (r_in, z1)] if up else [(r_in, z0), (r_out, z0), (r_in, z1)]
     with BuildSketch(Plane.XZ) as sk:
         Polygon(*pts, align=None)
     return revolve(sk.sketch, Axis.Z)
@@ -168,7 +217,7 @@ def ledge():
     """Auflage des Einsatzes auf dem Klotz: Kante SHELF_T dick bis LEDGE_RI, darüber 45°-Schräge zur Wand.
     Akku- und XIAO-Bereich bleiben frei."""
     l = ring(LEDGE_RI, INS_RI + 0.01, SHELF_T, Z_BTOP)
-    l += cone(LEDGE_RI, INS_RI + 0.01, Z_BTOP + SHELF_T, Z_BTOP + SHELF_T + LEDGE_CH, up=False)
+    l += cone(INS_RI - LEDGE_CH, INS_RI + 0.01, Z_BTOP + SHELF_T, Z_BTOP + SHELF_T + LEDGE_CH, up=False, outer_high=True)   # Keil: außen bündig mit der Wand, nach innen abfallend
     l -= box(FR_A - 0.1, FR_B - 0.1, 20, 0, BAT_Y, Z_BTOP)
     l -= box(XIAO[0] + 1.0, XIAO[1] + 6, 20, 0, XIAO_Y1 - XIAO[1] / 2 + 3, Z_BTOP + SHELF_T)
     return l
@@ -180,18 +229,25 @@ def tube():
     t -= cyl(R_IN + THREAD_D, THREAD_H)                          # Innengewinde unten (vereinfacht)
     t += ring(COLLAR_RI, R_OUT - 0.1, COLLAR_T, Z_SPR1_TOP)        # Kragen
     t += collar_cone()
-    for a in RIB_ANG:
-        t += Pos(0, 0, Z_BTOP) * Rot(0, 0, a) * Pos(R_IN - RIB_D / 2 + 0.05, 0, 0) * Box(RIB_D + 0.1, RIB_W, Z_SPR1_TOP - Z_BTOP, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    t -= rib_grooves()
     t -= usb_cut()
-    t -= sw_led_cuts()
+    t -= tube_sw_led_cuts()
     return fillet(t.edges().group_by(Axis.Z)[-1].filter_by(GeomType.CIRCLE).sort_by(SortBy.RADIUS)[-1:], 0.8)
 
 
-def lid():
+def lid(relaxed=False):
+    """Gewindeplatte. Oben 3 Brückenfedern (Steg beidseitig angebunden, druckbar als Brücke) mit Noppe in der Mitte:
+    spannen den Stapel gegen den Kragen vor, Federweg = Noppenhöhe, danach liegt der Klotz flach auf (Anschlag).
+    relaxed=False: eingebauter Zustand (Noppe eingedrückt) für Zusammenbau und Kollisionsprüfung."""
     l = cyl(R_IN + THREAD_D - 0.15, THREAD_H)
     l = fillet(l.edges().group_by(Axis.Z)[0].sort_by(SortBy.RADIUS)[-1:], 0.6)
-    for a in (0, 120, 240):                                      # 3 Griffmulden unten zum Zudrehen
-        x, y = polar(26, a); l -= box(8, 3, 0.8, x, y, 0)
+    l -= box(COIN_SLOT[0], COIN_SLOT[1], COIN_SLOT[2], 0, 0, 0)   # Münzschlitz unten zum Zudrehen (Restdicke LID_T - 2 = 2 mm)
+    L, W, T, G_ = LID_SPR
+    for a in LID_SPR_ANG:
+        l -= rbox(LID_SPR_R - W / 2 - G_, LID_SPR_R + W / 2 + G_, L, LID_T - T, (LID_T - T) / 2, a)        # Hohlraum unter dem Steg (von unten offen)
+        for sgn in (-1, 1):                                                                               # Schlitze längs des Stegs
+            l -= rbox(LID_SPR_R + sgn * (W / 2 + G_ / 2) - G_ / 2, LID_SPR_R + sgn * (W / 2 + G_ / 2) + G_ / 2, L, LID_T + 1, LID_T / 2, a)
+        if relaxed: l += radial(a, LID_T, Pos(LID_SPR_R, 0, 0) * Cylinder(1.5, LID_BUMP, align=(Align.CENTER, Align.CENTER, Align.MIN)))
     return l
 
 
@@ -223,10 +279,10 @@ def insert():
     e += box(XIAO[0] + 2, XIAO[1], SHELF_T, 0, XIAO_Y1 - XIAO[1] / 2, Z_BTOP)   # Ablage XIAO (isoliert vom Klotz)
     e -= ant_groove(Z_SPR0 - Z_ANT + 0.1, Z_ANT - 0.1)
     e -= usb_cut()
-    e -= rib_cut(Z_SPR0, 0)
     e -= cyl(R_PART + 5, 5, Z_SPR0) # nichts über die Oberkante
     e &= cyl(R_PART, 200, -50)
-    e -= box(XIAO[0] + 0.6, XIAO[1], 12, 0, XIAO_Y1 - XIAO[1] / 2 + 0.3, Z_BTOP + SHELF_T)   # XIAO steht in die Einsatzwand
+    e = rib_add(e, Z_SPR0 - Z_BTOP, Z_BTOP)
+    e -= box(XIAO[0] + 0.6, XIAO[1], 7, 0, XIAO_Y1 - XIAO[1] / 2 + 0.3, Z_BTOP + SHELF_T)   # XIAO steht in die Einsatzwand
     e -= box(FR_A - 2 * FR_W, FR_B - 2 * FR_W, Z_LIP - LIP - Z_BTOP, 0, BAT_Y, Z_BTOP)   # Akku frei (Kasten verschmilzt mit der Wand)
     e += holders()
     e -= sw_led_cuts()
@@ -237,28 +293,50 @@ def insert():
 def _shrink(p, h, z, ant=False):
     """V4e-Ringteil auf R_PART beschneiden (Schraubenlöcher liegen dann außerhalb), Rippennuten rein."""
     p = p & cyl(R_PART, 200, -50)
-    p -= rib_cut(h + 2, z - 1)
+    p = rib_add(p, h, z)
     if ant: p -= ant_groove(h + 2, z - 1)
     return p
 
 
 def spiral_lower(): return _shrink(G(Pos(0, 0, 6) * sf.spiral_disc_full()), 3.0, Z_SPR0, ant=True)
-def spiral_upper(): return _shrink(G(Pos(0, 0, 30) * sf.spiral_disc_full()), 3.0, DZ + 30) - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)
-def ring_lower(): return _shrink(G(ob.spacer_lower()), ob.Z_SPLIT - ob.Z_SPACER0, DZ + ob.Z_SPACER0, ant=True)
+def spiral_upper(): return _shrink(G(Pos(0, 0, 30) * sf._widen(sf.spiral_disc(360, w=1.7, t=3.0), 3.0)), 3.0, DZ + 30) - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)   # ohne Litzen-Aussparung, Rand angefast - Pos(0, 0, -0.3) * cone(COLLAR_FLAT, R_IN + 0.01, Z_SPR1_TOP - COLLAR_CH, Z_SPR1_TOP + 0.31, up=True)
+def ring_lower(): return _shrink(G(ob.spacer_lower()), ob.Z_SPLIT - ob.Z_SPACER0, DZ + ob.Z_SPACER0)   # Antenne endet darunter: keine Nut
 def ring_upper(): return _shrink(G(ob.spacer_upper()), ob.Z_SPACER1 - ob.Z_SPLIT, DZ + ob.Z_SPLIT)
 def pcb(): return G(ob.carrier())
 
 
 def stem():
-    s = Pos(0, 0, 6) * sf.stem_v4c(24, bore=3.2, t=3.0)
+    s = Pos(0, 0, 6) * sf.stem_v4c(24, gap=0.0, bore=3.2, t=3.0)        # endet an der Unterseite der Knopfplatte (Nabe statt Hülse)
     s += Pos(0, 0, 6 - STEM_EXT) * sf.hex_prism(sf.HEX_V4C, STEM_EXT)
     s -= cyl(1.6, STEM_EXT + 1, 6 - STEM_EXT)
     s -= box(WIRE_SLOT_W, 6, WIRE_SLOT_H, 0, 3, 6 - STEM_EXT)                  # Litzenschlitz nach hinten
     return G(s)
 
 
-def sleeve(): return G(Pos(0, 0, 33) * sf.sleeve_v4c())
-def knob(): return G(ob.knob_frame())
+def knob():
+    """Knopf-Gerüst Röhre: Platte Ø50 x KNOB_H (flacher) + Nabe (frühere Hülse) bis auf die obere Federnabe.
+    Stift endet an der Plattenunterseite. Madenschraube M2 (Messing) radial in der Nabe bei 90°, vor dem Puck über den Kragen zugänglich."""
+    zk = ob.Z_KNOB; top = zk + ob.KNOB_H; zb = zk - ob.GAP
+    k = cyl(ob.KNOB_D / 2, ob.KNOB_H, zk)
+    k = fillet(k.edges().group_by(Axis.Z)[0], 1.0)
+    k += cyl(HUB_R, ob.GAP + 0.01, zb)                                            # Nabe (sitzt auf der oberen Federnabe)
+    k -= Pos(0, 0, zb) * sf.hex_prism(ob.HEX_HOLE, ob.GAP)                         # Sechskant SW7 für den Stift
+    k -= cyl(ob.BORE / 2, top - zb, zb)                                           # MPU-Litzen nach oben
+    k -= Pos(0, 0, top - ob.MPU_DEPTH) * Box(ob.GY521[0] + 0.4, ob.GY521[1] + 0.4, ob.MPU_DEPTH, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k -= Pos(0, -ob.GY521[1] / 2 + 1.5, top - ob.MPU_DEPTH - 1.5) * Box(ob.GY521[0], 3.0, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k -= Pos(0, -3.0, top - ob.MPU_DEPTH - 1.5) * Box(ob.BORE, 6.0, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for a in ob.GY273_ANG:
+        x, y = polar(ob.MAG_R, a)
+        k -= cyl((ob.MAG_D + 0.2) / 2, top - (ob.MAG_ZC - ob.MAG_H / 2), ob.MAG_ZC - ob.MAG_H / 2, x, y)
+    px, py = polar(ob.PUCK_R, ob.PUCK_ANG)
+    k -= cyl(ob.PUCK_SCREW_D / 2, ob.KNOB_H, zk, px, py)
+    k -= cyl(ob.PUCK_CBORE_D / 2, ob.PUCK_CBORE_H, zk, px, py)
+    kz = top - KEY_H
+    k -= Rot(0, 0, ob.PUCK_ANG) * Pos((ob.PUCK_KEY_R + ob.KNOB_D / 2 + 2) / 2, 0, kz) * Box(ob.KNOB_D / 2 + 2 - ob.PUCK_KEY_R, ob.PUCK_KEY_W, KEY_H + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k -= Pos(0, (HUB_R + 2.5) / 2, zb + GRUB_ZB) * Rot(90, 0, 0) * Cylinder(ob.GRUB_D / 2, HUB_R + 0.5)   # Madenschraube M2 (Kernloch)
+    return G(k)
+
+
 def sensors(): return [G(ob.gy273(a)) for a in ob.GY273_ANG]
 def mpu(): return G(ob.gy521())
 def magnets(): return [G(m) for m in ob.magnets()]
@@ -271,7 +349,7 @@ def parts():
     p = {'Z1_Roehre': tube(), 'Z2_Deckel_Gewinde': lid(), 'Z3_Eisenklotz_D60x12': block(), 'Z4_Einsatz': insert(),
          'Z5_Akku_Bauraum': battery(), 'Z6_XIAO': xiao(), 'Z7_Antenne': antenna(),
          'Z8_Spirale_unten': spiral_lower(), 'Z9_Ring_unten': ring_lower(), 'Z10_Sensorplatine': pcb(),
-         'Z11_Ring_oben': ring_upper(), 'Z12_Spirale_oben': spiral_upper(), 'Z13_Stift': stem(), 'Z14_Huelse': sleeve(),
+         'Z11_Ring_oben': ring_upper(), 'Z12_Spirale_oben': spiral_upper(), 'Z13_Stift': stem(),
          'Z15_Knopf_Geruest': knob(), 'Z16_GY521': mpu(), 'Z17_Litzen': bundle()}
     for i, s in enumerate(sensors()): p[f'Z18_GY273_{i+1}'] = s
     for i, m in enumerate(magnets()): p[f'Z19_Magnet_{i+1}'] = m
@@ -280,7 +358,7 @@ def parts():
     return p
 
 
-PRINT = ['Z1_Roehre', 'Z2_Deckel_Gewinde', 'Z4_Einsatz', 'Z8_Spirale_unten', 'Z9_Ring_unten', 'Z11_Ring_oben', 'Z12_Spirale_oben', 'Z13_Stift', 'Z14_Huelse', 'Z15_Knopf_Geruest', 'Z22_Schiebeknopf']
+PRINT = ['Z1_Roehre', 'Z2_Deckel_Gewinde', 'Z4_Einsatz', 'Z8_Spirale_unten', 'Z9_Ring_unten', 'Z11_Ring_oben', 'Z12_Spirale_oben', 'Z13_Stift', 'Z15_Knopf_Geruest', 'Z22_Schiebeknopf']
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'zylinder'
@@ -294,7 +372,9 @@ if __name__ == '__main__':
             except Exception: v = 0
             if v > 0.01: bad.append((names[i], names[j], round(v, 3)))
     print('Kollisionen', bad)
+    P['Z2_Deckel_Gewinde'] = lid(relaxed=True)                         # Druckteil mit Noppen
     for n in PRINT:
         export_stl(P[n], f'{out}/{n}.stl', tolerance=0.05, angular_tolerance=0.2)
     export_step(Compound(list(P.values())), f'{out}/Galaxy6D_Roehre.step')
+    export_step(P['Z15_Knopf_Geruest'], f'{out}/Z15_Knopf_Geruest.step')
     print(f'Z_SPR0 {Z_SPR0:.1f}  Kragen {Z_TOP:.1f}  Knopf oben {DZ + ob.Z_KNOB + ob.KNOB_H:.1f}  Akku-Mitte y {BAT_Y:.1f}')

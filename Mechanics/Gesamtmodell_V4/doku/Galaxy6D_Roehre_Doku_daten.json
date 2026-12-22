@@ -31,7 +31,7 @@
   "Z-1": [
    6.0,
    [
-    "Knopf-Ger\u00fcst",
+    "Knopf-Ger\u00fcst + Nabe",
     "obere Spirale"
    ]
   ],
@@ -42,28 +42,28 @@
   "Roll-1": [
    9.03,
    [
-    "Knopf-Ger\u00fcst",
+    "Knopf-Ger\u00fcst + Nabe",
     "R\u00f6hre"
    ]
   ],
   "Roll+1": [
    9.03,
    [
-    "Knopf-Ger\u00fcst",
+    "Knopf-Ger\u00fcst + Nabe",
     "R\u00f6hre"
    ]
   ],
   "Pitch-1": [
    9.03,
    [
-    "Knopf-Ger\u00fcst",
+    "Knopf-Ger\u00fcst + Nabe",
     "R\u00f6hre"
    ]
   ],
   "Pitch+1": [
    9.03,
    [
-    "Knopf-Ger\u00fcst",
+    "Knopf-Ger\u00fcst + Nabe",
     "R\u00f6hre"
    ]
   ],
@@ -83,7 +83,7 @@
   [
    "Z15_Knopf_Geruest",
    "Z20_Puck",
-   1.87
+   0.94
   ]
  ],
  "kz": {
