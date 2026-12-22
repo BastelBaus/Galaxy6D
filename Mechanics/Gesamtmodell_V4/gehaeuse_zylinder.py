@@ -29,7 +29,11 @@ sf.LITZE_ANG, sf.LITZE_W, sf.LITZE_R0 = 15.0, 5.2, 22.0
 OD = 70.0; R_OUT = OD / 2
 R_IN = 30.3; WALL = R_OUT - R_IN            # innen Ø60,6: Eisenklotz Ø60 locker geführt, Wand 4,7 (am Gewinde 3,7)
 CL = 0.2; R_PART = R_IN - CL                # 30,1 Außenradius aller Einlegeteile
-THREAD_H, THREAD_D = 4.0, 1.0               # Gewinde unten (ca. M68x1,5, hier als Ring vereinfacht)
+THREAD_H, THREAD_D = 4.0, 1.0               # Gewindezone unten: Bohrung R_IN + THREAD_D
+THR_P, THR_B = 3.0, 1.3                     # echtes Gewinde: Steigung 3, Zahnbasis 1,3 axial, Gangtiefe 0,75, Flanken > 45° (stützfrei)
+THR_TUBE = (R_IN + THREAD_D + 0.05, R_IN + 0.25, 0.0, THREAD_H - 0.4)     # Röhrenzahn: Fuß, Spitze, z0, z1
+THR_LID_CORE = R_IN + 0.1                                                  # Deckelkern
+THR_LID = (THR_LID_CORE - 0.05, R_IN + THREAD_D - 0.15, 0.4, THREAD_H)    # Deckelzahn (radial 0,15 Luft)
 COLLAR_T, COLLAR_RI = 2.0, 27.0             # Kragen oben (Knopf R25 bleibt frei), über der oberen Spirale
 COLLAR_FLAT, COLLAR_CH = 28.3, 2.0
                                             # darunter Schräge 45° von der Wand bis R28,3 (druckbar ohne Stütze), Spirale oben passend angefast
@@ -224,9 +228,23 @@ def ledge():
 
 
 # ---------------- Teile
+def thread_tooth(r_root, r_tip, z0, z1, phase):
+    """Schraubenförmiger Dreieckszahn (Profil im Radialschnitt), auf z0..z1 beschnitten. phase: Zahnmitte bei 0° (mod Steigung)."""
+    zs = phase - THR_P * math.ceil((phase - z0) / THR_P + 1)
+    h = Helix(THR_P, z1 - zs + THR_P, r_root, center=(0, 0, zs))
+    st = h.position_at(0)
+    e = 0.5 * math.copysign(1, r_tip - r_root)                 # Verlängerung in den Kern/die Wand, damit die Vereinigung sauber überlappt
+    pl = Plane(origin=st, x_dir=(st.X, st.Y, 0), z_dir=h.tangent_at(0))
+    pts = [(-e, -THR_B / 2), (0, -THR_B / 2), (r_tip - r_root, 0), (0, THR_B / 2), (-e, THR_B / 2)]
+    if e > 0: pts.reverse()                                      # gleiche Umlaufrichtung für Innen- und Außenzahn, sonst ist der Körper invertiert
+    s = sweep(pl * Polygon(*pts, align=None), h, frame=SweepFrame.FRENET)
+    return s & cyl(max(r_root, r_tip) + 1, z1 - z0 - 0.02, z0 + 0.01)   # 0,01 Abstand zu Deckflächen, sonst scheitert die Vereinigung
+
+
 def tube():
     t = ring(R_IN, R_OUT, Z_TOP)
-    t -= cyl(R_IN + THREAD_D, THREAD_H)                          # Innengewinde unten (vereinfacht)
+    t -= cyl(R_IN + THREAD_D, THREAD_H)                          # Gewindezone
+    t += thread_tooth(*THR_TUBE, phase=THR_P / 2)                                 # Innengewinde
     t += ring(COLLAR_RI, R_OUT - 0.1, COLLAR_T, Z_SPR1_TOP)        # Kragen
     t += collar_cone()
     t -= rib_grooves()
@@ -239,7 +257,7 @@ def lid(relaxed=False):
     """Gewindeplatte. Oben 3 Brückenfedern (Steg beidseitig angebunden, druckbar als Brücke) mit Noppe in der Mitte:
     spannen den Stapel gegen den Kragen vor, Federweg = Noppenhöhe, danach liegt der Klotz flach auf (Anschlag).
     relaxed=False: eingebauter Zustand (Noppe eingedrückt) für Zusammenbau und Kollisionsprüfung."""
-    l = cyl(R_IN + THREAD_D - 0.15, THREAD_H)
+    l = cyl(THR_LID_CORE, THREAD_H)
     l = fillet(l.edges().group_by(Axis.Z)[0].sort_by(SortBy.RADIUS)[-1:], 0.6)
     l -= box(COIN_SLOT[0], COIN_SLOT[1], COIN_SLOT[2], 0, 0, 0)   # Münzschlitz unten zum Zudrehen (Restdicke LID_T - 2 = 2 mm)
     L, W, T, G_ = LID_SPR
@@ -248,6 +266,7 @@ def lid(relaxed=False):
         for sgn in (-1, 1):                                                                               # Schlitze längs des Stegs
             l -= rbox(LID_SPR_R + sgn * (W / 2 + G_ / 2) - G_ / 2, LID_SPR_R + sgn * (W / 2 + G_ / 2) + G_ / 2, L, LID_T + 1, LID_T / 2, a)
         if relaxed: l += radial(a, LID_T, Pos(LID_SPR_R, 0, 0) * Cylinder(1.5, LID_BUMP, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    l += thread_tooth(*THR_LID, phase=0.0)                       # Außengewinde zuletzt (Boolesche Reihenfolge robuster)
     return l
 
 

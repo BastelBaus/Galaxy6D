@@ -18,7 +18,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import flex, magnetsim as ms
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/mechanik/roehre/Galaxy6D_Roehre_Doku.pdf'
-VERSION = 'R6'
+VERSION = 'R7'
 try: GIT = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: GIT = '?'
 STAND = f'Galaxy6D Röhre {VERSION} · Stand {datetime.date.today():%d.%m.%Y} · git {GIT}'
@@ -212,7 +212,7 @@ EC = [
     ('Sensoren', f'3× GY-273 (QMC5883L) auf R{f1(ob.GY273_R)} bei {ANG_TXT}°, Chip z {f1(DZ + ob.Z_SENS)}. Platine Ø{f0(ob.PCB_OD)}/Ø{f0(ob.CARRIER_ID)}.'),
     ('Magnete', f'3× Ø{f0(ob.MAG_D)}×{f1(ob.MAG_H)} axial auf R{f0(ob.MAG_R)} über den Sensoren, z {f1(DZ + ob.MAG_ZC)} (Abstand {f1(ob.MAG_ZC - ob.Z_SENS)} mm).'),
     ('Knauf', f'Puck mit 1× M3×8 Messing von unten bei {f0(ob.PUCK_ANG)}°/R{f0(ob.PUCK_R)}, Nase in Nut; Madenschraube M2×4 Messing in der Nabe bei 90° (vor dem Puck über den Kragen anziehen).'),
-    ('Platte', f'Gewindeplatte {f0(gz.LID_T)} mm: Münzschlitz {f0(gz.COIN_SLOT[0])}×{f1(gz.COIN_SLOT[1])}×{f0(gz.COIN_SLOT[2])} außen, innen 3 Brückenfedern mit Noppe {f1(gz.LID_BUMP)} mm (Vorspannung, danach Anschlag).'),
+    ('Platte', f'Gewindeplatte {f0(gz.LID_T)} mm: Münzschlitz {f0(gz.COIN_SLOT[0])}×{f1(gz.COIN_SLOT[1])}×{f0(gz.COIN_SLOT[2])} außen, innen 3 Brückenfedern mit Noppe {f1(gz.LID_BUMP)} mm (Vorspannung, danach Anschlag). Gewinde stützfrei: Steigung {f0(gz.THR_P)}, Gangtiefe 0,75, Flanken über 45°, Luft 0,15 radial.'),
     ('Anschläge', f'Drücken {f1(s_push)} mm ({h_push[0]} auf {h_push[1]}). Kippen ±{f1(TILT_DEG)}° ({STOP[("Roll", 1)][1][0]} auf {STOP[("Roll", 1)][1][1]}).'),
     ('', f'Seitlich ±{f1(s_x)} mm (X) / ±{f1(s_y)} mm (Y): {h_x[0]} an {h_x[1]}. Drehen (Yaw) und Ziehen: kein fester Anschlag.'),
     ('Ziehen', f'Nur obere Feder ({KU_Z:.2f} N/mm), kein Flansch, kein fester Anschlag. Nach {f0(PULL_OUT)} mm verlässt der Stift die untere Nabe.'),
