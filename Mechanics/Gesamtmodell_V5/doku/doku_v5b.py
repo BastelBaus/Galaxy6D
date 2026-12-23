@@ -99,7 +99,7 @@ EC = [
     ('', f'Kippen bei Drücken 2/4/6 mm: {f1(g("z-2 rx+", "comb"))}/{f1(g("z-4 rx+", "comb"))}/{f1(g("z-6 rx+", "comb"))}°. '
          f'Kippen bei 6 mm Schieben in Schieberichtung {f1(g("x6 ry+", "comb"))}° (Stift an Platine), quer {f1(g("x6 rx+", "comb"))}°.'),
     ('Knapp', 'Federarme (aus der Biegelinie geschätzt, im Kollisionstest starr): obere Feder über den Sensoren beim vollen Drücken 0,3–0,5 mm Luft. '
-              'Untere Feder streift beim vollen Kippen (16,7° nach vorne) die Akkuauflage (−0,1 mm); bis ca. 15° frei.'),
+              'Untere Feder beim vollen Kippen nach vorne (16,7°): Akkuauflage dort 0,6 mm zurückgenommen, jetzt frei; Grenze ist die Akku-Unterkante mit knapp 0,1 mm Luft.'),
     ('Prüfung', 'Kollisionsprüfung aller Teile in Ruhe: ' + ('keine Überschneidung.' if not coll else f'KOLLISIONEN {coll}')),
     ('Rückweg', 'Der V5-Stand mit flacher oberer Feder bleibt im Modell: G6D_V5_OBEN=flach (Ordner mechanik/v5).'),
 ]

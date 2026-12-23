@@ -224,9 +224,10 @@ def sleeve():
 
 
 def cone_clear():
-    """Freiraum über der unteren Feder: Ruhelage + 1 mm (Ziehen bewegt nur die obere Feder)."""
+    """Freiraum über der unteren Feder: Ruhelage + 1 mm, V5b 1,6 mm (Ziehen bewegt nur die obere Feder)."""
     rr = np.linspace(0, R_RIM + 0.5, 30)
-    pts = [(0.0, Z_BTOP)] + [(float(r), Z_SPR0 + float(cone_w(r)) + SPR_T + 1.0) for r in rr] + [(R_RIM + 0.5, Z_BTOP)]
+    m = 1.6 if CONE_UP else 1.0                     # V5b: Kippen bis 16,7° biegt die Arme vorne höher
+    pts = [(0.0, Z_BTOP)] + [(float(r), Z_SPR0 + float(cone_w(r)) + SPR_T + m) for r in rr] + [(R_RIM + 0.5, Z_BTOP)]
     with BuildSketch(Plane.XZ) as sk:
         Polygon(*pts, align=None)
     return revolve(sk.sketch, Axis.Z) + cyl(HUB_COLLAR_R + SHIFT + 0.8, Z_HUB1 + SHOULDER_H + 1 - Z_BTOP, Z_BTOP)
