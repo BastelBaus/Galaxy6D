@@ -95,7 +95,7 @@ EC = [
     ('Knopf', f'Ø{f0(v.KNOB_D)}, {f0(v.KNOB_H)} mm dick, Unterseite ab R{f0(v.KNOB_UC_R0)} kegelig bis {f0(v.KNOB_UC_H)} mm am Rand (mehr Kippen). '
               f'MPU-Tasche {f0(v.MPU_POCKET)} mm, Madenschraube M2 im 3-mm-Boden. Puck Ø{f0(v.PUCK_D)}×{f0(v.PUCK_H)}.'),
     ('Anschläge', f'Schieben {f1(g("schieben 0.0°"))} mm (Stift an Platine), Drücken {f1(g("drücken"))} mm (Nabe auf Klotz), Kippen {f1(g("kippen Achse 0°"))}° (Knopf auf Röhrenkragen). '
-                  'Ziehen und Drehen: kein fester Anschlag (gewollt).'),
+                  'Ziehen und Drehen: kein fester Anschlag (gewollt). Stift steckt 13 mm im Nabenhals der unteren Feder, ganz gezogen noch 9 mm.'),
     ('', f'Kippen bei Drücken 2/4/6 mm: {f1(g("z-2 rx+", "comb"))}/{f1(g("z-4 rx+", "comb"))}/{f1(g("z-6 rx+", "comb"))}°. '
          f'Kippen bei 6 mm Schieben in Schieberichtung {f1(g("x6 ry+", "comb"))}° (Stift an Platine), quer {f1(g("x6 rx+", "comb"))}°.'),
     ('Knapp', 'Federarme (aus der Biegelinie geschätzt, im Kollisionstest starr): obere Feder über den Sensoren beim vollen Drücken 0,3–0,5 mm Luft. '

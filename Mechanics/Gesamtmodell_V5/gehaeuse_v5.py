@@ -32,7 +32,7 @@ SPR_UP = (357.5, 1.23)                 # oben (flach)
 SPR_T = 3.0
 R_HUB, R_RIM = 6.0, 25.0
 RIM_T = 4.0                            # Rand der unteren Feder steht auf dem Klotz (16..20)
-HUB_COLLAR_H, HUB_COLLAR_R = 4.0, 6.0  # Nabenhals unten: Sechskant 7 mm lang, Stift gleitet beim Ziehen darin
+HUB_COLLAR_H, HUB_COLLAR_R = (10.0 if os.environ.get("G6D_V5_OBEN", "kegel") == "kegel" else 4.0), 6.0  # Nabenhals unten: Sechskant 13 mm (V5b) bzw. 7 mm lang, Stift gleitet beim Ziehen darin
 CONE_D = PRESS                         # Nabe 6 mm über dem Rand: gedrückt liegt die Feder flach
 
 
