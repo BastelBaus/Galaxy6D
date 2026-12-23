@@ -21,6 +21,10 @@ R_IN, R_OUT, R_PART = gz.R_IN, gz.R_OUT, gz.R_PART
 
 # ---------------- Bewegung
 PRESS, PULL, SHIFT, TILT = 6.0, 4.0, 7.0, 9.0
+# Obere Feder: 'kegel' (V5b, Standard) = wie die untere, außen tief eingespannt, Nabe 6 mm höher;
+# 'flach' = V5 vom 23.12. mittags (72,7 mm). Umschalten: G6D_V5_OBEN=flach
+UPPER = os.environ.get('G6D_V5_OBEN', 'kegel')
+CONE_UP = UPPER == 'kegel'
 
 # ---------------- Federn (V5-Optimierung, Federabstand 36,2)
 SPR_LO = (363.0, 1.66)                 # Umschlingung, Armbreite unten (Kegel)
@@ -52,8 +56,16 @@ Z_BAT1 = Z_BAT0 + BAT[2]
 SPR_CL_TOP = 4.0                               # Akku-Oberkante bis Unterseite obere Feder
 PCB_GAP = 7.5                                  # Platinen-Unterkante bis Unterseite obere Feder
 PCB_T = 1.6
-Z_SPR1 = Z_BAT1 + SPR_CL_TOP                   # Unterseite obere Feder
-Z_PCB = Z_SPR1 - PCB_GAP
+Z_PCB = Z_BAT1 + SPR_CL_TOP - PCB_GAP           # Platine wie V5 (45,74)
+GY273 = (18.5, 13.5, 1.6)
+SENS_TOP = Z_PCB + PCB_T + GY273[2] + 0.9        # Oberkante Sensormodul (Chip)
+if CONE_UP:
+    Z_SPR1 = max(SENS_TOP, Z_BAT1) + 0.5         # Rand knapp über Sensoren/Akku: ganz gedrückt liegt der Kegel flach
+else:
+    Z_SPR1 = Z_BAT1 + SPR_CL_TOP                 # Unterseite obere Feder (flach)
+UP_D = CONE_D if CONE_UP else 0.0               # Nabe der oberen Feder über ihrem Rand
+Z_UHUB0 = Z_SPR1 + UP_D                          # Unterseite obere Nabe
+Z_UHUB1 = Z_UHUB0 + SPR_T
 COLLAR_T, COLLAR_RI = 2.0, 27.0
 Z_TUBE_TOP = Z_SPR1 + SPR_T + COLLAR_T
 KNOB_GAP = PRESS + 0.5                         # Luft Knopf über oberer Feder (Drücken 6)
@@ -61,6 +73,7 @@ Z_KNOB = Z_SPR1 + SPR_T + KNOB_GAP
 KNOB_D, KNOB_H, KNOB_CH = 50.0, 6.0, 2.0       # MPU-Tasche 4 + Boden 2, unten 2 mm angeschrägt
 PUCK_D, PUCK_H = 59.0, 4.0
 Z_TOP = Z_KNOB + KNOB_H + PUCK_H
+MPU_POCKET = 3.0 if CONE_UP else 4.0           # Kegel: Boden 3 mm für die Madenschraube M2 (Nabe ist nur 0,5 mm hoch)
 SPACING = Z_SPR1 - Z_SPR0
 
 # ---------------- Bauteile innen
@@ -73,7 +86,12 @@ USB_OPEN = (14.0, 8.0)                         # Öffnung für die Steckerhülle
 ANT_R, ANT_A0, ANT_A1, ANT_H, ANT_T = 28.7, 117.0, 191.0, 20.3, 0.2
 SENS_ANG, SENS_R = (350.0, 90.0, 190.0), 20.8
 GY273 = (18.5, 13.5, 1.6)                      # tangential, radial, dick
-MAG_D, MAG_H, MAG_R = 1.5, 1.0, 20.0           # V5: Ø1,5×1, tangential magnetisiert liegend (magnetsim: max 7,1 G)
+if CONE_UP:
+    MAG_D, MAG_H, MAG_R = 2.0, 1.5, 22.0       # V5b: Ø2×1,5 tangential, oben im Knopf, halb im Puck (Abstand 17,85 zum Sensor)
+    MAG_ZC = 49.39 + 17.85                     # Magnetmitte (Sensorhöhe V5 + Abstand der Option)
+else:
+    MAG_D, MAG_H, MAG_R = 1.5, 1.0, 20.0       # V5: Ø1,5×1, tangential magnetisiert liegend (magnetsim: max 7,1 G)
+    MAG_ZC = None
 MAG_ANG = (90.0, 210.0, 330.0)                 # Magnete symmetrisch, Sensoren asymmetrisch
 GY521 = (21.2, 16.4, 1.6)
 STEM_R = 3.25                                  # Ø6,5 zwischen den Federn
@@ -149,12 +167,13 @@ def ribs(z, h):
 def hex_hole(t, z=0.0): return Pos(0, 0, z) * gz.hex_hole(t)
 
 
-def cone_shell():
-    """Rotationskörper: Unterseite folgt der Biegelinie (Kegel), Dicke SPR_T; innen die Nabe."""
+def cone_shell(z0=None, rim_out=R_RIM + 0.6):
+    """Rotationskörper: Unterseite folgt der Biegelinie (Kegel), Dicke SPR_T; innen die Nabe. z0: Unterseite am Rand."""
+    z0 = Z_SPR0 if z0 is None else z0
     rr = np.linspace(R_HUB, R_RIM, 40)
-    bot = [(float(r), Z_SPR0 + float(cone_w(r))) for r in rr]
+    bot = [(float(r), z0 + float(cone_w(r))) for r in rr]
     top = [(r, z + SPR_T) for r, z in bot][::-1]
-    pts = [(0.0, Z_HUB0)] + bot + [(R_RIM + 0.6, Z_SPR0), (R_RIM + 0.6, Z_SPR0 + SPR_T)] + top + [(0.0, Z_HUB0 + SPR_T)]
+    pts = [(0.0, z0 + CONE_D)] + bot + [(rim_out, z0), (rim_out, z0 + SPR_T)] + top + [(0.0, z0 + CONE_D + SPR_T)]
     with BuildSketch(Plane.XZ) as sk:
         Polygon(*pts, align=None)
     return revolve(sk.sketch, Axis.Z)
@@ -172,10 +191,14 @@ def spiral_lower():
 
 
 def spiral_upper():
-    p = Pos(0, 0, Z_SPR1) * extrude(sf.spiral_layer_2d(SPR_UP[0], w=SPR_UP[1]), SPR_T)
+    if CONE_UP:   # Kegel wie unten: Rand auf Z_SPR1, Nabe 6 mm höher
+        p = Pos(0, 0, Z_SPR1 - 1) * extrude(sf.spiral_layer_2d(SPR_UP[0], w=SPR_UP[1]), UP_D + SPR_T + 2)
+        p &= cone_shell(Z_SPR1, R_RIM + 0.3)
+    else:
+        p = Pos(0, 0, Z_SPR1) * extrude(sf.spiral_layer_2d(SPR_UP[0], w=SPR_UP[1]), SPR_T)
     p += ring(R_RIM, R_PART, SPR_T, Z_SPR1)
     p &= cyl(R_PART, 200, -50)
-    p -= hex_hole(SPR_T, Z_SPR1)
+    p -= hex_hole(SPR_T, Z_UHUB0)
     p += ribs(Z_SPR1, SPR_T - gz.COLLAR_CH)
     return p - Pos(0, 0, -0.3) * gz.cone(gz.COLLAR_FLAT, R_IN + 0.01, Z_SPR1 + SPR_T - gz.COLLAR_CH, Z_SPR1 + SPR_T + 0.31, up=True)
 
@@ -238,54 +261,67 @@ def stem():
     """Stift (Druckteil): SW7 im unteren Nabenhals (gleitet beim Ziehen), Schulter darüber (Drücken),
     Ø6,5 zwischen den Federn, Schulter unter der oberen Nabe (Ziehen), SW7 durch obere Nabe bis in die Knopfnabe."""
     r1, r0 = gz.STEM_CORNER_R, gz.STEM_CORNER_R - gz.STEM_LEAD
-    top = Z_KNOB - 0.3
+    top = Z_KNOB + MPU_POCKET_FLOOR() - 0.3 if CONE_UP else Z_KNOB - 0.3    # Kegel: Sechskant bis in die Knopfplatte
+    zu = Z_UHUB0
     s = Pos(0, 0, Z_HUB0) * sf.hex_prism(HEX, Z_HUB1 - Z_HUB0)
     s += cyl(SHOULDER_R, SHOULDER_H, Z_HUB1)
-    s += cyl(STEM_R, Z_SPR1 - SHOULDER_H - Z_HUB1 - SHOULDER_H, Z_HUB1 + SHOULDER_H)
-    s += cyl(SHOULDER_R, SHOULDER_H, Z_SPR1 - SHOULDER_H)
-    s += Pos(0, 0, Z_SPR1) * sf.hex_prism(HEX, top - Z_SPR1)
+    s += cyl(STEM_R, zu - SHOULDER_H - Z_HUB1 - SHOULDER_H, Z_HUB1 + SHOULDER_H)
+    s += cyl(SHOULDER_R, SHOULDER_H, zu - SHOULDER_H)
+    s += Pos(0, 0, zu) * sf.hex_prism(HEX, top - zu)
     env = Pos(0, 0, Z_HUB0) * Cone(r0, r1, gz.STEM_LEAD, align=(Align.CENTER, Align.CENTER, Align.MIN)) + cyl(r1, Z_HUB1 - Z_HUB0 - gz.STEM_LEAD, Z_HUB0 + gz.STEM_LEAD)
-    env += cyl(SHOULDER_R + 0.1, Z_SPR1 - Z_HUB1, Z_HUB1)
-    env += cyl(r1, top - Z_SPR1 - gz.STEM_LEAD, Z_SPR1) + Pos(0, 0, top - gz.STEM_LEAD) * Cone(r1, r0, gz.STEM_LEAD, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    env += cyl(SHOULDER_R + 0.1, zu - Z_HUB1, Z_HUB1)
+    env += cyl(r1, top - zu - gz.STEM_LEAD, zu) + Pos(0, 0, top - gz.STEM_LEAD) * Cone(r1, r0, gz.STEM_LEAD, align=(Align.CENTER, Align.CENTER, Align.MIN))
     s &= env
-    s -= cyl(2.0, top - Z_SPR1 + 6, Z_SPR1 - 6)                                    # Kabelloch Ø4 (MPU-Litzen) von oben
-    s -= Pos(0, 0, Z_SPR1 - 5) * Rot(0, 90, 90) * Cylinder(2.0, 6, align=(Align.CENTER, Align.CENTER, Align.MIN))  # Austritt nach hinten zum XIAO
+    s -= cyl(2.0, top - zu + 6, zu - 6)                                            # Kabelloch Ø4 (MPU-Litzen) von oben
+    s -= Pos(0, 0, zu - 5) * Rot(0, 90, 90) * Cylinder(2.0, 6, align=(Align.CENTER, Align.CENTER, Align.MIN))  # Austritt nach hinten zum XIAO
     return s
 
 
 def knob():
     """Knopf 6 mm: Nabe (Sechskant, Madenschraube M2 Messing) auf der oberen Federnabe, Platte unten angeschrägt,
     Magnettaschen von oben, MPU-Tasche oben, Litzenloch."""
-    zb = Z_SPR1 + SPR_T
+    zb = Z_UHUB1
     pts = [(0, Z_KNOB), (KNOB_D / 2 - KNOB_CH, Z_KNOB), (KNOB_D / 2, Z_KNOB + KNOB_CH), (KNOB_D / 2, Z_KNOB + KNOB_H), (0, Z_KNOB + KNOB_H)]
     with BuildSketch(Plane.XZ) as sk:
         Polygon(*pts, align=None)
     k = revolve(sk.sketch, Axis.Z)
     k += cyl(HUB_R, Z_KNOB - zb + 0.01, zb)
-    k -= Pos(0, 0, zb) * sf.hex_prism(gz.ob.HEX_HOLE, Z_KNOB - zb)
+    zh = Z_KNOB + MPU_POCKET_FLOOR() if CONE_UP else Z_KNOB               # Sechskant-Aufnahme: Kegel bis in die Platte
+    k -= Pos(0, 0, zb) * sf.hex_prism(gz.ob.HEX_HOLE, zh - zb)
     k -= cyl(2.0, 20, zb)
-    k -= Pos(0, 0, Z_KNOB + KNOB_H - 4.0) * Box(GY521[0] + 0.4, GY521[1] + 0.4, 4.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    k -= Pos(0, 0, Z_KNOB + KNOB_H - MPU_POCKET) * Box(GY521[0] + 0.4, GY521[1] + 0.4, MPU_POCKET, align=(Align.CENTER, Align.CENTER, Align.MIN))
     for a in MAG_ANG:                                                              # liegende Tasche, von oben eingelegt
         k -= _mag(a, MAG_D + 0.2, MAG_H + 0.2)
         x, y = polar(MAG_R, a)
-        k -= Pos(x, y, Z_KNOB + 1.0 + MAG_D / 2) * Rot(0, 0, a) * Box(MAG_D + 0.2, MAG_H + 0.2, KNOB_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    k -= Pos(0, (HUB_R + 2.5) / 2, zb + (Z_KNOB - zb) / 2) * Rot(90, 0, 0) * Cylinder(GRUB_D / 2, HUB_R + 0.5)
+        k -= Pos(x, y, mag_zc()) * Rot(0, 0, a) * Box(MAG_D + 0.2, MAG_H + 0.2, KNOB_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    zg = Z_KNOB + MPU_POCKET_FLOOR() / 2 if CONE_UP else zb + (Z_KNOB - zb) / 2   # Madenschraube M2 radial
+    k -= Pos(0, (HUB_R + 2.5) / 2 if not CONE_UP else 6.5, zg) * Rot(90, 0, 0) * Cylinder(GRUB_D / 2, HUB_R + 0.5 if not CONE_UP else 9.0)
     return k
+
+
+def MPU_POCKET_FLOOR(): return KNOB_H - MPU_POCKET
+
+
+def mag_zc(): return MAG_ZC if MAG_ZC is not None else Z_KNOB + 1.0 + MAG_D / 2
 
 
 def _mag(a, d, h):
     """Magnet liegend, Achse tangential, Unterkante 1 mm über der Knopf-Unterseite."""
     x, y = polar(MAG_R, a)
-    return Pos(x, y, Z_KNOB + 1.0 + MAG_D / 2) * Rot(0, 0, a) * Rot(90, 0, 0) * Cylinder(d / 2, h)
+    return Pos(x, y, mag_zc()) * Rot(0, 0, a) * Rot(90, 0, 0) * Cylinder(d / 2, h)
 
 
 def magnets(): return [_mag(a, MAG_D, MAG_H) for a in MAG_ANG]
-def mpu(): return box(GY521[0], GY521[1], GY521[2], 0, 0, Z_KNOB + KNOB_H - 4.0 + 0.2) + box(4, 4, 1, 0, 0, Z_KNOB + KNOB_H - 4.0 + 0.2 + GY521[2])
+def mpu():
+    z = Z_KNOB + KNOB_H - MPU_POCKET + 0.2
+    return box(GY521[0], GY521[1], GY521[2], 0, 0, z) + box(4, 4, 0.9, 0, 0, z + GY521[2])
 
 
 def puck():
     p = cyl(PUCK_D / 2, PUCK_H, Z_KNOB + KNOB_H)
-    return fillet(p.edges().group_by(Axis.Z)[-1], 1.5)
+    p = fillet(p.edges().group_by(Axis.Z)[-1], 1.5)
+    for a in MAG_ANG: p -= _mag(a, MAG_D + 0.2, MAG_H + 0.2)                  # Magnete ragen in den Puck
+    return p
 
 
 MOVING = ['Z13_Stift', 'Z15_Knopf', 'Z16_GY521', 'Z19_Magnet_1', 'Z19_Magnet_2', 'Z19_Magnet_3', 'Z20_Puck']
@@ -351,7 +387,7 @@ def stop_check(P):
 def summary():
     return dict(Gesamthoehe=round(Z_TOP, 1), Federabstand=round(SPACING, 1), Z_SPR0=Z_SPR0, Z_HUB0=Z_HUB0, Z_BAT0=round(Z_BAT0, 2),
                 Z_BAT1=round(Z_BAT1, 2), Z_PCB=round(Z_PCB, 2), Z_SPR1=round(Z_SPR1, 2), Z_KNOB=round(Z_KNOB, 2), Z_SENS=round(Z_SENS, 2),
-                Magnet_ueber_Sensor=round(Z_KNOB + 1.0 + MAG_D / 2 - Z_SENS, 2))
+                Magnet_ueber_Sensor=round(mag_zc() - Z_SENS, 2), Obere_Feder=UPPER)
 
 
 if __name__ == '__main__':
@@ -369,4 +405,4 @@ if __name__ == '__main__':
     for n in PRINT:
         export_stl(P[n], f'{out}/{n}.stl', tolerance=0.05, angular_tolerance=0.2)
     P['Z2_Gewindeplatte'] = lid()
-    export_step(Compound(list(P.values())), f'{out}/Galaxy6D_V5.step')
+    export_step(Compound(list(P.values())), f'{out}/Galaxy6D_V5{"b" if CONE_UP else ""}.step')
