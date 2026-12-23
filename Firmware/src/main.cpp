@@ -176,7 +176,7 @@ void loop() {
 
   if (Serial.available()) {
     char ch = Serial.read();
-    if (!motionCommand(ch)) switch (ch) {   // x, c, n, q, v, i, R: siehe Motion.h
+    if (!motionCommand(ch)) switch (ch) {   // x, c, n, q, v, m, i, R: siehe Motion.h
       case 'a' : Serial.println("serial alive"); break;
       case '1' : LED_ON(); break;
       case '2' : LED_OFF();  break;

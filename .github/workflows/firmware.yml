@@ -24,6 +24,13 @@ jobs:
           cd Firmware/lib/Galaxy6DMotion
           g++ -std=c++17 -Wall -Wextra -Werror -I src test/test_motion.cpp src/Motion6D.cpp -o test_motion
           ./test_motion
+      - name: Test Feldmodell-Rechnung V5 (nativ)
+        run: |
+          cd Firmware
+          INC="-Iinclude -Ilib/Galaxy6DMotion/src -Ilib/Galaxy6DFieldModel/src"
+          SRC="test/test_fieldsolver.cpp lib/Galaxy6DMotion/src/Motion6D.cpp lib/Galaxy6DFieldModel/src/FieldModel6D.cpp"
+          g++ -std=c++17 -O2 -Wall $INC $SRC -o test_fieldsolver && ./test_fieldsolver
+          g++ -std=c++17 -O2 -Wall -DG6D_V5_DIST_ADD=3 -DG6D_V5_MAG_D=2 -DG6D_V5_MAG_H=1.5 -DG6D_V5_MAG_R=22 $INC $SRC -o test_fieldsolver_p3 && ./test_fieldsolver_p3
       - name: Build
         run: |
           pip install platformio

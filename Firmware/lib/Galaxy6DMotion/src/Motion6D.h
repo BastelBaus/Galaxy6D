@@ -54,11 +54,26 @@ struct MotionParams {
   float driftRate = 0.01f;     // Nachführ-Faktor je Messung in Ruhe
 };
 
+// Alternative Rechnung für die Pose (z. B. Galaxy6DFieldModel für V5).
+// Bekommt delta = raw - zero (9 Kanäle) und liefert q (6 Achsen, ±1 = Vollausschlag).
+class PoseSolver {
+ public:
+  virtual ~PoseSolver() {}
+  virtual void solve(const float delta[kNumChannels], float q[kNumAxes]) = 0;
+  virtual void reset() {}  // nach neuem Nullpunkt
+};
+
 class Motion6D {
  public:
   void setCalibration(const MotionCalibration& c) { cal_ = c; }
   const MotionCalibration& calibration() const { return cal_; }
   bool calibrated() const { return cal_.valid(); }
+  // nullptr = lineare Rechnung mit Kalibrierung (Standard). Mit Solver wird
+  // die Pose von ihm berechnet; Totzone, Glättung und Drift bleiben gleich.
+  void setSolver(PoseSolver* s) { solver_ = s; restCount_ = 0; }
+  PoseSolver* solver() const { return solver_; }
+  // Liefert die Berechnung Werte? (linear: nur mit Kalibrierung)
+  bool ready() const { return solver_ != nullptr || cal_.valid(); }
   MotionParams& params() { return p_; }
 
   // Nullpunkt aus den nächsten n Messungen mitteln (Knopf loslassen!).
@@ -68,7 +83,7 @@ class Motion6D {
   const float* zero() const { return zero_; }
 
   // Eine Messung verarbeiten. out: 6 Achsen -1..+1 (tx,ty,tz,rx,ry,rz).
-  // Ohne Kalibrierung oder während der Nullpunktsuche ist out = 0.
+  // Ohne Kalibrierung (bzw. Solver) oder während der Nullpunktsuche ist out = 0.
   // delta (optional): raw - zero, 9 Kanäle (für die Kalibrierung).
   void update(const int16_t raw[kNumChannels], float out[kNumAxes],
               float delta[kNumChannels] = nullptr);
@@ -79,6 +94,7 @@ class Motion6D {
  private:
   MotionCalibration cal_;
   MotionParams p_;
+  PoseSolver* solver_ = nullptr;
   float zero_[kNumChannels] = {};
   double zeroAcc_[kNumChannels] = {};
   uint16_t zeroLeft_ = 0, zeroN_ = 0;
@@ -98,6 +114,8 @@ class MotionCalibrator {
   // Delta-Messung zur Pose hinzufügen (pose = 2*axis + (negativ ? 1 : 0)).
   void add(uint8_t pose, const float delta[kNumChannels]);
   uint16_t count(uint8_t pose) const { return n_[pose]; }
+  // Mittleres Delta einer Pose (9 Kanäle); false wenn keine Messung.
+  bool mean(uint8_t pose, float out[kNumChannels]) const;
   // Mittlerer Betrag des Deltas einer Pose (Plausibilitätsprüfung).
   float magnitude(uint8_t pose) const;
 

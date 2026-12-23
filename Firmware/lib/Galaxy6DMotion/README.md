@@ -20,6 +20,22 @@ Rechnet die 9 Magnetkanäle (3× QMC5883L) in 6 Achsen um:
 5. **Drift**: In Ruhe wird der Nullpunkt langsam nachgeführt (Temperatur,
    Gerät auf dem Tisch gedreht). Bei Auslenkung nie.
 
+## Variante V5: Feldmodell
+
+Für V5 (Magnete nah an den Sensoren, stark nichtlinear) kann statt der linearen
+Rechnung `Galaxy6DFieldModel` die Pose berechnen (`Motion6D::setSolver`,
+Adapter `include/FieldSolver.h`). Nullpunkt, Glättung, Totzone und Drift bleiben
+gleich. Das Feldmodell liefert auch ohne Kalibrierung Werte; die geführte
+Kalibrierung (`c`) schätzt zusätzlich die Kanal-Gains und speichert sie.
+
+- Standard bleibt die lineare Rechnung. V5 als Standard: `pio run -e seeed_xiao_esp32s3_v5`.
+  Zur Laufzeit schaltet `m` um (im NVS gespeichert).
+- Magnetmaß und Abstand sind Build-Flags: `G6D_V5_DIST_ADD`, `G6D_V5_MAG_D`,
+  `G6D_V5_MAG_H`, `G6D_V5_MAG_R` (Option +3 mm: `3`, `2`, `1.5`, `22`).
+- `i` zeigt die gemessene Laufzeit je Messung auf dem ESP32.
+- Test: `Firmware/test/test_fieldsolver.cpp` (ganze Kette mit ±10 % Kanalstreuung,
+  Erdfeld-Offset und Rauschen).
+
 ## Bedienung über die serielle Konsole (115200 Baud)
 
 | Taste | Funktion |
@@ -27,7 +43,8 @@ Rechnet die 9 Magnetkanäle (3× QMC5883L) in 6 Achsen um:
 | `c` | geführte Kalibrierung starten (`n` = weiter/Pose aufnehmen, `q` = Abbruch) |
 | `x` | Nullpunkt neu (Knopf loslassen) |
 | `v` | 6D-Werte mit 10 Hz ausgeben (an/aus) |
-| `i` | Kalibrierung, Nullpunkt und Parameter anzeigen |
+| `m` | Rechnung umschalten: linear (heute) ↔ Feldmodell (V5), wird gespeichert |
+| `i` | Rechnung, Laufzeit, Kalibrierung, Nullpunkt und Parameter anzeigen |
 | `R` | Kalibrierung löschen |
 
 Ohne Kalibrierung liefert die Berechnung nur Nullen.

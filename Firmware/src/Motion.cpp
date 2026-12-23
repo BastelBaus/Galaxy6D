@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 
+#include "FieldSolver.h"
 #include "Motion6D.h"
 #include "Sensors.h"
 
@@ -10,11 +11,33 @@ using namespace Galaxy6D;
 
 static Motion6D motion;
 static MotionCalibrator calibrator;
+static FieldModelSolver fieldSolver;  // Variante V5 (Galaxy6DFieldModel)
 static Preferences prefs;
 static bool verbose = false;
 
 static const char* NVS_NS = "motion";
 static const char* NVS_KEY = "cal";
+static const char* NVS_ALGO = "algo";    // 0 = linear (heute), 1 = Feldmodell (V5)
+static const char* NVS_GAINS = "fmgain"; // Kanal-Gains des Feldmodells
+
+// Rechenweg: Standard ist die lineare Rechnung für den heutigen Aufbau.
+// Für V5: -DG6D_DEFAULT_ALGO=1 (env seeed_xiao_esp32s3_v5) oder 'm' über Serial.
+#ifndef G6D_DEFAULT_ALGO
+#define G6D_DEFAULT_ALGO 0
+#endif
+enum Algo : uint8_t { ALGO_LINEAR = 0, ALGO_FIELD = 1 };
+static uint8_t algo = G6D_DEFAULT_ALGO;
+
+// Laufzeitmessung der Pose-Rechnung (µs), für 'i'
+static uint32_t solveUsMax = 0;
+static float solveUsAvg = 0;
+
+static void applyAlgo() {
+  motion.setSolver(algo == ALGO_FIELD ? &fieldSolver : nullptr);
+  motion.startZero(50);
+  solveUsMax = 0;
+  solveUsAvg = 0;
+}
 
 // ---- geführte Kalibrierung ------------------------------------------------
 // Ablauf: Nullpunkt, dann 12 Posen. Pro Pose den Knopf GANZ auslenken,
@@ -63,6 +86,16 @@ static bool loadCalibration(MotionCalibration& c) {
 
 static void printInfo() {
   const MotionCalibration& c = motion.calibration();
+  Serial.printf("[6D] Rechnung: %s, Laufzeit %.0f us (max %u us)\n",
+                algo == ALGO_FIELD ? "Feldmodell V5" : "linear", solveUsAvg, (unsigned)solveUsMax);
+  if (algo == ALGO_FIELD) {
+    Serial.printf("[6D] V5: Magnete +%.1f mm, D%.1f x %.1f mm, Radius %.1f mm, Restfehler %.1f LSB\n",
+                  (float)G6D_V5_DIST_ADD, (float)G6D_V5_MAG_D, (float)G6D_V5_MAG_H, (float)G6D_V5_MAG_R,
+                  fieldSolver.residual());
+    Serial.print("[6D] Kanal-Gains:");
+    for (uint8_t i = 0; i < kNumChannels; i++) Serial.printf(" %.3f", fieldSolver.gains()[i]);
+    Serial.println();
+  }
   Serial.printf("[6D] kalibriert: %s, Nullpunkt: %s\n", c.valid() ? "ja" : "NEIN",
                 motion.hasZero() ? "ja" : "nein");
   if (motion.hasZero()) {
@@ -95,6 +128,14 @@ static void finishCalibration() {
   motion.setCalibration(c);
   saveCalibration(c);
   Serial.printf("[6D] Kalibrierung gespeichert (Konditionszahl %.0f, < 1000 ist gut).\n", cond);
+
+  // Feldmodell: Kanal-Gains aus denselben 12 Posen (dauert einige 100 ms)
+  if (fieldSolver.fitGains(calibrator)) {
+    prefs.begin(NVS_NS, false);
+    prefs.putBytes(NVS_GAINS, fieldSolver.gains(), sizeof(float) * kNumChannels);
+    prefs.end();
+    Serial.println("[6D] Feldmodell: Kanal-Gains gespeichert");
+  }
 }
 
 // ---- öffentliche Funktionen -----------------------------------------------
@@ -102,14 +143,23 @@ static void finishCalibration() {
 bool motionCalibrated(void) { return motion.calibrated(); }
 
 void setup_Motion(void) {
+  fieldSolver.beginV5();
   MotionCalibration c;
+  float g[kNumChannels];
+  prefs.begin(NVS_NS, true);
+  algo = prefs.getUChar(NVS_ALGO, G6D_DEFAULT_ALGO);
+  bool haveGains = prefs.getBytes(NVS_GAINS, g, sizeof(g)) == sizeof(g);
+  prefs.end();
+  if (haveGains) fieldSolver.setGains(g);
+
   if (loadCalibration(c)) {
     motion.setCalibration(c);
     Serial.println("[6D] Kalibrierung geladen");
-  } else {
+  } else if (algo == ALGO_LINEAR) {
     Serial.println("[6D] Keine Kalibrierung: 'c' ueber Serial senden, um zu kalibrieren");
   }
-  motion.startZero(ZERO_SAMPLES);
+  Serial.printf("[6D] Rechnung: %s ('m' schaltet um)\n", algo == ALGO_FIELD ? "Feldmodell V5" : "linear");
+  applyAlgo();
 }
 
 Galaxy6D::Axes6D loop_Motion(void) {
@@ -117,7 +167,11 @@ Galaxy6D::Axes6D loop_Motion(void) {
   for (uint8_t i = 0; i < kNumChannels; i++) raw[i] = getMag(i);
 
   float out[kNumAxes], delta[kNumChannels];
+  uint32_t t0 = micros();
   motion.update(raw, out, delta);
+  uint32_t dt = micros() - t0;
+  if (dt > solveUsMax) solveUsMax = dt;
+  solveUsAvg += 0.01f * ((float)dt - solveUsAvg);
 
   switch (calState) {
     case CAL_ZEROING:
@@ -191,6 +245,16 @@ bool motionCommand(char ch) {
     case 'v':
       verbose = !verbose;
       return true;
+    case 'm':
+      if (calState != CAL_IDLE) return true;
+      algo = (algo == ALGO_FIELD) ? ALGO_LINEAR : ALGO_FIELD;
+      prefs.begin(NVS_NS, false);
+      prefs.putUChar(NVS_ALGO, algo);
+      prefs.end();
+      applyAlgo();
+      Serial.printf("[6D] Rechnung: %s (Knopf loslassen, Nullpunkt neu)\n",
+                    algo == ALGO_FIELD ? "Feldmodell V5" : "linear");
+      return true;
     case 'i':
       printInfo();
       return true;
@@ -200,6 +264,11 @@ bool motionCommand(char ch) {
       prefs.begin(NVS_NS, false);
       prefs.remove(NVS_KEY);
       prefs.end();
+      prefs.begin(NVS_NS, false);
+      prefs.remove(NVS_GAINS);
+      prefs.end();
+      fieldSolver.beginV5();
+      motion.setSolver(algo == ALGO_FIELD ? &fieldSolver : nullptr);
       Serial.println("[6D] Kalibrierung geloescht");
       return true;
     }

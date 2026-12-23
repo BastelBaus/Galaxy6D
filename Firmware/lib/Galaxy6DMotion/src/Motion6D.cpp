@@ -65,6 +65,7 @@ void Motion6D::update(const int16_t raw[kNumChannels], float out[kNumAxes],
       hasZero_ = true;
       restCount_ = 0;
       for (uint8_t k = 0; k < kNumAxes; k++) filt_[k] = q_[k] = 0.f;
+      if (solver_) solver_->reset();
     }
     if (delta)
       for (uint8_t i = 0; i < kNumChannels; i++) delta[i] = 0.f;
@@ -75,31 +76,38 @@ void Motion6D::update(const int16_t raw[kNumChannels], float out[kNumAxes],
   for (uint8_t i = 0; i < kNumChannels; i++) d[i] = hasZero_ ? (float)raw[i] - zero_[i] : 0.f;
   if (delta)
     for (uint8_t i = 0; i < kNumChannels; i++) delta[i] = d[i];
-  if (!hasZero_ || !cal_.valid()) return;
+  if (!hasZero_ || !ready()) return;
 
-  // Projektion auf die 6 Achsen, dann eine Korrekturrunde für den
-  // quadratischen Feldanteil (verringert das Übersprechen bei Vollausschlag)
-  for (uint8_t k = 0; k < kNumAxes; k++) {
-    float s = 0.f;
-    for (uint8_t i = 0; i < kNumChannels; i++) s += cal_.A[k][i] * d[i];
-    q_[k] = s;
-  }
-  float dc[kNumChannels];
-  for (uint8_t i = 0; i < kNumChannels; i++) {
-    float e = 0.f;
+  if (solver_) {
+    solver_->solve(d, q_);
+  } else {
+    // Projektion auf die 6 Achsen, dann eine Korrekturrunde für den
+    // quadratischen Feldanteil (verringert das Übersprechen bei Vollausschlag)
     for (uint8_t k = 0; k < kNumAxes; k++) {
-      float qk = clamp1(q_[k]);
-      e += cal_.E[i][k] * qk * qk;
+      float s = 0.f;
+      for (uint8_t i = 0; i < kNumChannels; i++) s += cal_.A[k][i] * d[i];
+      q_[k] = s;
     }
-    dc[i] = d[i] - e;
+    float dc[kNumChannels];
+    for (uint8_t i = 0; i < kNumChannels; i++) {
+      float e = 0.f;
+      for (uint8_t k = 0; k < kNumAxes; k++) {
+        float qk = clamp1(q_[k]);
+        e += cal_.E[i][k] * qk * qk;
+      }
+      dc[i] = d[i] - e;
+    }
+    for (uint8_t k = 0; k < kNumAxes; k++) {
+      float s = 0.f;
+      for (uint8_t i = 0; i < kNumChannels; i++) s += cal_.A[k][i] * dc[i];
+      q_[k] = s;
+    }
   }
+
   // Glätten vor der Totzone, damit Rauschen nicht durch die Totzone flackert
   bool rest = true;
   for (uint8_t k = 0; k < kNumAxes; k++) {
-    float s = 0.f;
-    for (uint8_t i = 0; i < kNumChannels; i++) s += cal_.A[k][i] * dc[i];
-    q_[k] = s;
-    filt_[k] += p_.smoothing * (s - filt_[k]);
+    filt_[k] += p_.smoothing * (q_[k] - filt_[k]);
     if (fabsf(filt_[k]) > p_.restLevel) rest = false;
   }
 
@@ -129,6 +137,12 @@ void MotionCalibrator::add(uint8_t pose, const float delta[kNumChannels]) {
   if (pose >= kNumPoses) return;
   for (uint8_t i = 0; i < kNumChannels; i++) sum_[pose][i] += delta[i];
   n_[pose]++;
+}
+
+bool MotionCalibrator::mean(uint8_t pose, float out[kNumChannels]) const {
+  if (pose >= kNumPoses || n_[pose] == 0) return false;
+  for (uint8_t i = 0; i < kNumChannels; i++) out[i] = (float)(sum_[pose][i] / n_[pose]);
+  return true;
 }
 
 float MotionCalibrator::magnitude(uint8_t pose) const {
