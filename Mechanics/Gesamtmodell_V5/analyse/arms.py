@@ -28,7 +28,7 @@ def clear(tz=0, rx=0, ry=0):
     cu = (up_bot + du) - OB_up; cl = OB_lo - (lo_top + dl)
     iu, il = np.unravel_index(cu.argmin(), cu.shape), np.unravel_index(cl.argmin(), cl.shape)
     return round(float(cu.min()), 2), (round(float(R_[iu]), 1), round(math.degrees(P_[iu]))), round(float(cl.min()), 2)
-for name, pose in [('Ruhe', {}), ('drücken 6', dict(tz=-6)), ('drücken 7 (Anschlag)', dict(tz=-7)), ('ziehen 4', dict(tz=4)),
+for name, pose in [('kippen 16.7 rx', dict(rx=16.7)), ('kippen -16.7 rx', dict(rx=-16.7)), ('kippen 16.7 ry', dict(ry=16.7)), ('kippen -16.7 ry', dict(ry=-16.7)), ('drücken 6 + kippen 5.1', dict(tz=-6, rx=5.1)), ('drücken 6 + kippen -5.1', dict(tz=-6, rx=-5.1)), ('Ruhe', {}), ('drücken 6', dict(tz=-6)), ('drücken 7 (Anschlag)', dict(tz=-7)), ('ziehen 4', dict(tz=4)),
                    ('kippen 10 rx', dict(rx=10)), ('kippen 10 ry', dict(ry=10)), ('kippen -10 rx', dict(rx=-10)),
                    ('drücken 6 + kippen 2.5', dict(tz=-6, rx=2.5)), ('drücken 4 + kippen 4.9', dict(tz=-4, rx=4.9))]:
     print(name, 'obere Feder Luft min', *clear(**pose)[:2], '| untere Feder Luft (oben) min', clear(**pose)[2])

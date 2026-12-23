@@ -35,12 +35,17 @@ def scene(pose):
     Tm = T(**pose); return [(n, m.copy().apply_transform(Tm)) for n, m in M.items()] + list(F.items())
 J = json.load(open('/mnt/project-files/mechanik/v5b/anschlaege.json'))
 pt = lambda k, d='main': J[d][k][1]['point']
+g = lambda k, d='main': J[d][k][0]
+hp = lambda k, d='main': J[d][k][1]['pairs'][0]
+NM = {'Z13_Stift':'Stift','Z15_Knopf':'Knopf','Z10_Sensorplatine':'Platine','Z3_Eisenklotz':'Eisenklotz','Z1_Roehre':'Röhrenkragen','Z12_Rand_oben':'Federrand oben','Z8_Nabe_unten':'untere Nabe'}
+pn = lambda k, d='main': ' an '.join(NM.get(x, x) for x in hp(k, d))
+f1 = lambda x: f'{x:.1f}'.replace('.', ',')
 cases = [
- ('Schieben 7,0 mm (alle Richtungen): Stift an Platinenloch', dict(tx=6.98), ((0,0,0),(0,1,0),(1,0,0)), pt('schieben 0.0°')),
- ('Drücken 7,0 mm: Stiftende auf dem Eisenklotz', dict(tz=-6.98), ((0,0,0),(0,1,0),(1,0,0)), pt('drücken')),
- ('Kippen 10,2° (alle Richtungen): Knopfkante auf Röhrenkragen', dict(rx=10.16), ((0,0,0),(1,0,0),(0,1,0)), pt('kippen Achse 0°')),
- ('Drücken 6 + Kippen 2,5°: Knopfkante auf Federrand', dict(tz=-6, rx=2.54), ((0,0,0),(1,0,0),(0,1,0)), J['comb']['z-6 rx+'][1]['point']),
- ('Schieben 6 + Kippen 4,1° (ry): Stift an Platine', dict(tx=6, ry=4.1), ((0,0,0),(0,1,0),(1,0,0)), J['comb']['x6 ry+'][1]['point']),
+ (f'Schieben {f1(g("schieben 0.0°"))} mm (alle Richtungen): {pn("schieben 0.0°")}', dict(tx=g('schieben 0.0°')), ((0,0,0),(0,1,0),(1,0,0)), pt('schieben 0.0°')),
+ (f'Drücken {f1(g("drücken"))} mm: {pn("drücken")}', dict(tz=-g('drücken')), ((0,0,0),(0,1,0),(1,0,0)), pt('drücken')),
+ (f'Kippen {f1(g("kippen Achse 0°"))}° (alle Richtungen): {pn("kippen Achse 0°")}', dict(rx=g('kippen Achse 0°')), ((0,0,0),(1,0,0),(0,1,0)), pt('kippen Achse 0°')),
+ (f'Drücken 6 + Kippen {f1(g("z-6 rx+","comb"))}°: {pn("z-6 rx+","comb")}', dict(tz=-6, rx=g('z-6 rx+','comb')), ((0,0,0),(1,0,0),(0,1,0)), J['comb']['z-6 rx+'][1]['point']),
+ (f'Schieben 6 + Kippen {f1(g("x6 ry+","comb"))}° (ry): {pn("x6 ry+","comb")}', dict(tx=6, ry=g('x6 ry+','comb')), ((0,0,0),(0,1,0),(1,0,0)), J['comb']['x6 ry+'][1]['point']),
 ]
 fig, axs = plt.subplots(2, 3, figsize=(21, 14))
 for ax, (t, pose, pl, mk) in zip(axs.ravel(), cases): draw(ax, scene(pose), pl, t, mk)
@@ -54,5 +59,5 @@ ax.plot([abs(z) if z < 0 else None for z in zs], [tz[z] if z < 0 else None for z
 ax.axhline(9, color='k', lw=.8, ls=':'); ax.text(0.1, 9.3, 'Soll 9°', fontsize=9)
 ax.set_xlabel('Verschiebung bzw. Druckweg [mm]'); ax.set_ylabel('max. Kippwinkel bis Anschlag [°]'); ax.set_ylim(0, 20); ax.grid(alpha=.3); ax.legend(fontsize=9)
 ax.set_title('Kippgrenze abhängig von Verschiebung und Drücken', fontsize=11)
-fig.suptitle('V5b Anschläge aus dem CAD (Starrkörper Stift+Knopf+Puck+Naben gegen feste Teile), roter Kreis = erste Berührung', fontsize=14)
+fig.suptitle('V5b (Knopf unten ab R12 angeschrägt) Anschläge aus dem CAD (Starrkörper Stift+Knopf+Puck+Naben gegen feste Teile), roter Kreis = erste Berührung', fontsize=14)
 plt.tight_layout(rect=(0, 0, 1, .96)); fig.savefig('/mnt/project-files/mechanik/v5b/V5b_Anschlaege.png', dpi=75)

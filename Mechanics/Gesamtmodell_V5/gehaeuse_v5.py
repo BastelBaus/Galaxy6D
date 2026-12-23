@@ -73,6 +73,7 @@ Z_KNOB = Z_SPR1 + SPR_T + KNOB_GAP
 KNOB_D, KNOB_H, KNOB_CH = 50.0, 6.0, 2.0       # MPU-Tasche 4 + Boden 2, unten 2 mm angeschrägt
 PUCK_D, PUCK_H = 59.0, 4.0
 Z_TOP = Z_KNOB + KNOB_H + PUCK_H
+KNOB_UC_R0, KNOB_UC_H = float(os.environ.get('G6D_KNOB_R0', 12.0)), float(os.environ.get('G6D_KNOB_UC', 4.0))
 MPU_POCKET = 3.0 if CONE_UP else 4.0           # Kegel: Boden 3 mm für die Madenschraube M2 (Nabe ist nur 0,5 mm hoch)
 SPACING = Z_SPR1 - Z_SPR0
 
@@ -281,7 +282,10 @@ def knob():
     """Knopf 6 mm: Nabe (Sechskant, Madenschraube M2 Messing) auf der oberen Federnabe, Platte unten angeschrägt,
     Magnettaschen von oben, MPU-Tasche oben, Litzenloch."""
     zb = Z_UHUB1
-    pts = [(0, Z_KNOB), (KNOB_D / 2 - KNOB_CH, Z_KNOB), (KNOB_D / 2, Z_KNOB + KNOB_CH), (KNOB_D / 2, Z_KNOB + KNOB_H), (0, Z_KNOB + KNOB_H)]
+    if CONE_UP:   # Unterseite ab R12 kegelig hoch (4 mm am Rand): mehr Kippen, auch beim Drücken
+        pts = [(0, Z_KNOB), (KNOB_UC_R0, Z_KNOB), (KNOB_D / 2, Z_KNOB + KNOB_UC_H), (KNOB_D / 2, Z_KNOB + KNOB_H), (0, Z_KNOB + KNOB_H)]
+    else:
+        pts = [(0, Z_KNOB), (KNOB_D / 2 - KNOB_CH, Z_KNOB), (KNOB_D / 2, Z_KNOB + KNOB_CH), (KNOB_D / 2, Z_KNOB + KNOB_H), (0, Z_KNOB + KNOB_H)]
     with BuildSketch(Plane.XZ) as sk:
         Polygon(*pts, align=None)
     k = revolve(sk.sketch, Axis.Z)
