@@ -1,0 +1,8 @@
+{
+  "name": "Galaxy6DFieldModel",
+  "version": "0.1.0",
+  "description": "6D-Pose aus 3 Magnetsensoren über ein Dipol-Feldmodell (Gauss-Newton), für Galaxy6D V5",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": { "srcDir": "src" }
+}
